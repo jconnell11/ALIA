@@ -7,7 +7,7 @@ ALIA starts from the viewpoint that intelligence is all just programming, but th
 
 [![Stealing stuff](red_handed.jpg)](https://youtu.be/Yoq7n6lGhYo)
 
-Building an agent by incrementally uploading (as opposed to DNN batch training) allows many opportunities for debugging so that the final product is not alien, but more like a probationary member of society. You can read about the basic system design philosophy [here](https://arxiv.org/abs/1911.09782).
+Building an agent by incrementally uploading (as opposed to DNN batch training) allows many opportunities for debugging so that the final product is not alien, but more like a probationary member of society. You can read more about this __alternative approach__ [here](approach.md) and the basic system design philosophy [here](https://arxiv.org/abs/1911.09782).
 
 ## Capabilities
 
