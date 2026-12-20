@@ -584,6 +584,7 @@ int jhcAliaChain::NumGoals (int leaf, int cyc)
 // "ctx" is typically a collection of adverbs to apply to main action of DO[ ]
 // can optionally strip out all skolem FIND/BINDs from procedure
 // returns NULL if problem, caller must deallocate returned structure
+// Note: FIND[ agt-1 -tag- you ] might resolve to FIND[ ] which always succeeds
 
 jhcAliaChain *jhcAliaChain::Instantiate (jhcNodePool& mem, jhcBindings& b, const jhcGraphlet *ctx, int strip)
 {
@@ -638,14 +639,6 @@ jhcAliaChain *jhcAliaChain::dup_self (int& node, jhcAliaChain *seen[], jhcNodePo
   // duplicate details of payload
   if (d != NULL)
   {
-
-
-if ((strip > 0) && (d->Kind() == JDIR_ALL))
-  d->Print("strip");
-//  jprintf("ALL[ %s ] last binding -> %s\n", d->KeyNick(), (d->BestGuess())->Nick());
-
-
-
     d2 = new jhcAliaDir;
     s2->d = d2;
     if (d2->CopyBind(mem, *d, b, ctx) <= 0)

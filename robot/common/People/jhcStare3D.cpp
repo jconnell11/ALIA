@@ -438,7 +438,8 @@ int jhcStare3D::HeadBoxCam (jhcRoi& box, int i, int view, int trk, double sc)
     return 0;
   SetColorGeom(view);
   BeamCoords(rel, *guy);
-  ImgCylinder(box, rel, sz, sz, sc);
+  if (ImgCylinder(box, rel, sz, sz, sc) < 0)
+    return 0;
   return 1;
 }
 
@@ -585,7 +586,8 @@ int jhcStare3D::ShowIDCam (jhcImg& dest, int id, int view, int trk, int rev,
   if (sz >= 0.0)
     SetColorGeom(view);
   BeamCoords(rel, *p);
-  ImgCylinder(box, rel, sz0, sz0, sc);
+  if (ImgCylinder(box, rel, sz0, sz0, sc) < 0)
+    return 0;
   if (rev > 0)
     box.MirrorRoi(w);
 
@@ -637,7 +639,8 @@ int jhcStare3D::PersonCam (jhcImg& dest, int i, int view, int trk, int rev, int 
   if (col >= 0)
     SetColorGeom(view);
   BeamCoords(rel, *guy);       
-  ImgCylinder(box, rel, sz0, sz0, sc);
+  if (ImgCylinder(box, rel, sz0, sz0, sc) < 0)
+    return 0;
   if (rev > 0)
     box.MirrorRoi(w);
 
@@ -674,20 +677,24 @@ int jhcStare3D::HandsCam (jhcImg& dest, int view, int trk, int rev, double sz)
     if (items[i].HandPos(hand, 0) > 0)
     {
       BeamCoords(rel, hand);
-      ImgPt(ix, iy, rel, sc);
-      if (rev > 0)
-        ix = xlim - ix;
-      XMark(dest, ix, iy, 25, 3, -4); 
+      if (ImgPt(ix, iy, rel, sc) > 0)
+      {
+        if (rev > 0)
+          ix = xlim - ix;
+        XMark(dest, ix, iy, 25, 3, -4); 
+      }
     }
 
     // find image location of right fingertip and draw as +
     if (items[i].HandPos(hand, 1) > 0)
     {
       BeamCoords(rel, hand);
-      ImgPt(ix, iy, rel, sc);
-      if (rev > 0)
-        ix = xlim - ix;
-      Cross(dest, ix, iy, 33, 33, 3, -4); 
+      if (ImgPt(ix, iy, rel, sc) > 0)
+      {
+        if (rev > 0)
+          ix = xlim - ix;
+        Cross(dest, ix, iy, 33, 33, 3, -4); 
+      }
     }
   }
   return 1;
@@ -718,12 +725,14 @@ int jhcStare3D::RaysCam (jhcImg& dest, int view, int trk, int rev, double zlev)
         // find image location of hand 
         items[i].RayBack(full, side, flen);
         BeamCoords(rel, full);
-        ImgPt(hx, hy, rel, sc);
+        if (ImgPt(hx, hy, rel, sc) < 0)
+          continue;
 
         // find image location where ray intersects surface
         items[i].RayHit(full, side, zlev);
         BeamCoords(rel, full);
-        ImgPt(ex, ey, rel, sc);
+        if (ImgPt(ex, ey, rel, sc) < 0)
+          continue;
 
         // compensate for left-right reversal
         if (rev > 0)
@@ -763,12 +772,14 @@ int jhcStare3D::RaysCamY (jhcImg& dest, int view, int trk, int rev, double yoff)
         // find image location of hand 
         items[i].RayBack(full, side, flen);
         BeamCoords(rel, full);
-        ImgPt(hx, hy, rel, sc);
+        if (ImgPt(hx, hy, rel, sc) < 0)
+          continue;
 
         // find image location where ray intersects surface
         items[i].RayHitY(full, side, yoff);
         BeamCoords(rel, full);
-        ImgPt(ex, ey, rel, sc);
+        if (ImgPt(ex, ey, rel, sc) < 0)
+          continue;
 
         // compensate for left-right reversal
         if (rev > 0)
@@ -808,12 +819,14 @@ int jhcStare3D::RaysCamX (jhcImg& dest, int view, int trk, int rev, double xoff)
         // find image location of hand 
         items[i].RayBack(full, side, flen);
         BeamCoords(rel, full);
-        ImgPt(hx, hy, rel, sc);
+        if (ImgPt(hx, hy, rel, sc) < 0)
+          continue;
 
         // find image location where ray intersects surface
         items[i].RayHitX(full, side, xoff);
         BeamCoords(rel, full);
-        ImgPt(ex, ey, rel, sc);
+        if (ImgPt(ex, ey, rel, sc) < 0)
+          continue;
 
         // compensate for left-right reversal
         if (rev > 0)

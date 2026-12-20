@@ -69,7 +69,6 @@ jhcVisCoord::jhcVisCoord ()
   kern.AddFcns(sup);
   kern.AddFcns(soc);
   kern.AddFcns(man);
-  kern.Platform(&rwi, "jhcVisGrok");
 
   // default processing parameters and state
   noisy = 1;
@@ -96,7 +95,7 @@ int jhcVisCoord::kern_params (const char *fname)
   ps->NextSpec4( &(soc.dbg),     2, "Social agents (std = 2)");
   ps->Skip();
   ps->NextSpec4( &(ball.dbg),    1, "Ballistic body (std = 1)");
-  ps->NextSpec4( &(man.dbg),     1, "Manipulation arm (std = 1)");
+  ps->NextSpec4( &(man.dbg),     2, "Manipulation arm (std = 2)");
 
   ps->NextSpec4( &(dmem.enc),    0, "LTM encoding (dbg = 3)");
   ps->NextSpec4( &(dmem.detail), 0, "LTM retrieval for node");
@@ -191,6 +190,9 @@ int jhcVisCoord::Reset (const char *dir, const char *rname, int prt)
       sprintf_s(ifile, "config/%s_vals.ini", prog + 1);
   Defaults(wrt(ifile));
 
+  // initialize groundings with configured visual processor
+  kern.Platform(&rwi, "jhcVisGrok");
+
   // initialize hardware subsystems
   body0.Reset();
 
@@ -201,8 +203,8 @@ int jhcVisCoord::Reset (const char *dir, const char *rname, int prt)
   // initialize speech and reasoning and add user faces
   if (jhcAliaSpeech::Reset(rname, prt, 0) <= 0)
     return 0;
-  ((rwi.fn).fr).SetDir("%sfaces", Dir());
-  ((rwi.fn).fr).LoadDB(wrt("config/VIPs.txt"), 0);
+  (rwi.ppl)->SetFaceDir(Dir(), "faces");
+  (rwi.ppl)->LoadFaceDB(wrt("config/VIPs.txt"), 0);
   up = 1;                    // reset accomplished
   return 1;
 }
@@ -232,7 +234,7 @@ int jhcVisCoord::Done (int face, int batt)
     return 0;
 
   // cleanup old files in some directories (2 weeks)
-  printf("\nPurging old KB, log, and timing files ... ");
+  printf("\n\nPurging old KB, log, and timing files ... ");
   fflush(stdout);
   jprintf_purge(wrt("KB"));
   jprintf_purge(wrt("log"));
@@ -266,7 +268,7 @@ int jhcVisCoord::Done (int face, int batt)
 // image is normally 640 x 480, fmt <= 0 means not needed
 // returns 0 if not written, 1 if okay 
 
-int jhcVisCoord::GetView (void *pels, int fmt) 
+int jhcVisCoord::GetView (UC8 *pels, int fmt) 
 {
   char msg[80];
   const jhcImg *src = rwi.HeadView();
@@ -285,7 +287,7 @@ int jhcVisCoord::GetView (void *pels, int fmt)
 
   // choose between some common input formats
   if (fmt == 1)
-    ok = get_bgr_bot(pels, *src);      // Banzai
+    ok = get_bgr_bot(pels, *src);      // Banzai + Baijiu
   else if (fmt == 2)
     ok = get_bgr_top(pels, *src);      // Ganbei + Wansui
   return ok;
@@ -296,7 +298,7 @@ int jhcVisCoord::GetView (void *pels, int fmt)
 // image is normally 640 x 640 color, fmt <= 0 means not needed
 // returns 0 if not written, 1 if okay 
 
-int jhcVisCoord::GetMap (void *pels, int fmt)
+int jhcVisCoord::GetMap (UC8 *pels, int fmt)
 {
   const jhcImg *src = rwi.MapView();
   int ok = 0;
@@ -307,7 +309,7 @@ int jhcVisCoord::GetMap (void *pels, int fmt)
 
   // choose between some common output image formats
   if (fmt == 1)
-    ok = get_bgr_bot(pels, *src);      // Banzai
+    ok = get_bgr_bot(pels, *src);      // Banzai + Baijiu
   else if (fmt == 2)
     ok = get_bgr_top(pels, *src);      // Ganbei + Wansui
   return ok;
@@ -316,7 +318,7 @@ int jhcVisCoord::GetMap (void *pels, int fmt)
 
 //= Dump color image to DIB format buffer in BGR bottom-up order.
 
-int jhcVisCoord::get_bgr_bot (void *pels, const jhcImg& src) const 
+int jhcVisCoord::get_bgr_bot (UC8 *pels, const jhcImg& src) const 
 {
   int y, w3 = 3 * src.XDim(), sln = src.Line();
   const UC8 *s = src.PxlSrc();
@@ -332,7 +334,7 @@ int jhcVisCoord::get_bgr_bot (void *pels, const jhcImg& src) const
 
 //= Dump color image to OpenCV format buffer in BGR top-down order.
 
-int jhcVisCoord::get_bgr_top (void *pels, const jhcImg& src) const
+int jhcVisCoord::get_bgr_top (UC8 *pels, const jhcImg& src) const
 {
   // sanity check
   if ((src.Fields() != 3) || (pels == NULL))

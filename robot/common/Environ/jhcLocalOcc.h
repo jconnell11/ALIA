@@ -29,6 +29,7 @@
 #include "Data/jhcParam.h"
 #include "Processing/jhcGroup.h"
 #include "Processing/jhcLUT.h"
+#include "Processing/jhcRuns.h"
 #include "Processing/jhcStats.h"
 
 #include "Depth/jhcOverhead3D.h"
@@ -41,7 +42,7 @@
 // uses obstacles to limit motion, only known floor pixels are assumed okay
 // obstacle = 255 (white), temporary = 200 (red), drop = 128 (green), floor = 50 (blue)
 
-class jhcLocalOcc : public jhcOverhead3D, private jhcGroup, private jhcLUT, private jhcStats
+class jhcLocalOcc : public jhcOverhead3D, private jhcGroup, private jhcLUT, private jhcRuns, private jhcStats
 {
 friend class CBanzaiDoc;  // for debugging
 
@@ -50,10 +51,12 @@ private:
   static const int tail = 500;         /** Position history length. */
 
   // basic map formation
-  jhcImg dev, bad, scan, sea, obst, conf;
+  jhcImg beam, dev, block;             // sensor-relative cones (like "map")
+  jhcImg scan, sea, clr, obst, conf;   // full-sized overhead terrain layouts
 
   // robot position 
-  double rx, ry, raim;
+  double rx, ry;                       // central map offset (inches)
+  double raim;                         // heading wrt x axis (degs)
 
   // map fading
   double rate;
@@ -102,10 +105,14 @@ public:
   jhcLocalOcc ();
   double Nose () const {return rfwd;}
   double Hip () const  {return rside;}
-  const jhcImg& Deviations () const  {return dev;}
-  const jhcImg& Terrain () const     {return scan;}
-  const jhcImg& OpenAreas () const   {return bad;}
+  const jhcImg& Heights () const     {return map;}         // sensor only
+  const jhcImg& Deviations () const  {return dev;}         // sensor only
+  const jhcImg& Terrain () const     {return beam;}        // sensor only
+  const jhcImg& LocalPatch () const  {return scan;}
+  const jhcImg& OpenAreas () const   {return clr;}
   const jhcImg& Traversable () const {return sea;}
+  const jhcImg& Obstacles () const   {return obst;}
+  const jhcImg& Confidence () const  {return conf;}
 
   // processing parameter bundles 
   int Defaults (const char *fname =NULL);
@@ -123,7 +130,7 @@ public:
 
   // map building and sensors
   void RefineMaps (const jhcImg& d16, const jhcMatrix& pos, const jhcMatrix& dir);
-  void RefreshBody (const jhcRoi *map =NULL);
+  void RefreshBody (const jhcRoi *chg =NULL);
   void ComputePaths ();
 
   // fancier map building and sensors
@@ -145,6 +152,7 @@ public:
   int Paths (jhcImg& dest, int half =0, int rot =1) const;
   int RobotCmd (jhcImg& dest, double head, double trav =1.0) const;
   int Tail (jhcImg& dest, double secs =10.0) const;
+  int BeamEdges (jhcImg& dest) const;
   int ScanBeam (jhcImg& dest) const;
   int Target (jhcImg& dest, double tx, double ty, int polar =0) const; 
 
@@ -173,8 +181,7 @@ private:
   int clr_paths (double& fwd, double& rwv, jhcImg& view) const;
 
   // debugging graphics
-  double robot_pose (double& rx0, double& ry0, const jhcImg *ref) const;
-
+  double robot_pose (double& rx0, double& ry0, const jhcImg& ref, int rot) const;
 
 };
 

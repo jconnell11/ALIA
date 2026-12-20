@@ -898,7 +898,7 @@ void jhcAliaDir::alter_pref () const
   // possibly announce entry
   if (nri <= 0)
     return;
-  jprintf(2, noisy, "alter_pref: %s[ % s ] success\n", KindTag(), KeyTag());
+  jprintf(2, noisy, "alter_pref: %s[ %s ] success\n", KindTag(), KeyTag());
 
   // go through OPs - may be many successes and failures for ANTE and ACH
   for (i = nri - 1; i >= 0; i--)
@@ -1071,7 +1071,7 @@ void jhcAliaDir::revert_key ()
 int jhcAliaDir::pick_method ()
 {
   jhcAliaCore *core = step->Core();
-  jhcWorkMem *wmem = &(core->atree);
+  jhcActionTree *atree = &(core->atree);
   jhcGraphlet ctx2;
   int lvl = step->Level(), cnt = 0;
 
@@ -1092,16 +1092,16 @@ int jhcAliaDir::pick_method ()
   {
     if (noisy >= 2) 
       jprintf("%*s  No more applicable operators for %s[ %s ] with pref >= %4.2f\n", 
-              lvl, "", KindTag(), KeyTag(), (core->atree).MinPref());
+              lvl, "", KindTag(), KeyTag(), atree->MinPref());
     else if ((noisy >= 1) && (nri <= 0) && ((kind == JDIR_DO) || (kind == JDIR_ACH) || (kind == JDIR_CHK)))
       jprintf("%*s  No applicable operators for %s[ %s ] with pref >= %4.2f\n", 
-              lvl, "", KindTag(), KeyTag(), (core->atree).MinPref());
+              lvl, "", KindTag(), KeyTag(), atree->MinPref());
     return -1;
   }
 
   // choose among valid options (if several)
   if (cnt > 1)
-    sel = wtd_rand((core->atree).Wild());
+    sel = wtd_rand(atree->Wild());
   else
     jprintf(2, noisy, "    OP %d: sp %d x %4.2f -> 100%%\n", op[sel]->OpNum(), match[sel].NumPairs(), op[sel]->Pref());
   if (noisy >= 4)
@@ -1121,15 +1121,15 @@ int jhcAliaDir::pick_method ()
   delete meth;
   meth = NULL;                                   // save only most recent
   if (kind == JDIR_DO)                           // copy main verb modifiers
-    get_context(&ctx2, key.MainAct(), match[sel]);            
+    get_context(&ctx2, key.MainAct(), match[sel]);     
   meth = core->CopyMethod(op[sel], match[sel], &ctx2);     
-  wmem->MarkUsed(match[sel]);                    // for speculation
+  atree->MarkUsed(match[sel]);                   // for speculation
 
   // show expansion of operator chosen (possibly a persistent intention)
   if ((noisy >= 1) && (meth != NULL))
   {
     jprintf("%*sApplying OP %d to %s[ %s ] pref %4.2f >= %4.2f", lvl, "", 
-            op[sel]->OpNum(), KindTag(), KeyTag(), op[sel]->Pref(), (core->atree).MinPref());
+            op[sel]->OpNum(), KindTag(), KeyTag(), op[sel]->Pref(), atree->MinPref());
     if (cnt > 1)
       jprintf(" (%d choices)", cnt);
     jprintf(" ...\n");
@@ -1266,6 +1266,7 @@ int jhcAliaDir::min_proc (int& sel)
 //= Randomly select between remaining operators using exponential weighting.
 // assumes max specificity (max_spec) has been used so ignores that part
 // uses wt = e^1.73*(pref/wild) = 5.64^(pref/wild) with wild = 0.25 to 1.0
+// similar to "temperature scaling" with "wild" being the temperature
 // <pre>
 // diff = pref1 - pref2, result = prob(op1) / prob(op2)
 //

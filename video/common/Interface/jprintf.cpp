@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 2012-2019 IBM Corporation
-// Copyright 2020-2025 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -203,14 +203,14 @@ int jprintf (int th, int lvl, const char *msg, ...)
 // Note: printf has problems with "%" in string so use fwrite
 // always returns 0 for convenience (used to return 1)
 
-int jprint (const char *txt)
+int jprint (const char *txt, int force)
 {
   int n = (int) strlen(txt);
 
   if (only_log <= 0)
   {
     fwrite(txt, sizeof(char), n, stdout);
-    if (jprintf_fflush > 0)                      // for setvbuf()
+    if ((jprintf_fflush > 0) || (force > 0))               // for setvbuf()
       fflush(stdout); 
   }
   if (log_file != NULL)

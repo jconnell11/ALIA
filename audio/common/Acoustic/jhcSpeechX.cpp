@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 2011-2020 IBM Corporation
-// Copyright 2020-2024 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -73,6 +73,10 @@ jhcSpeechX::jhcSpeechX ()
   // no pronunciations output, no alternates
   phon = 0;
   nalt = 0;
+
+  // default prosody for TTS voice
+  pitch = 0;
+  rate  = 0;
 
   // clear state
   Reset();
@@ -1441,7 +1445,7 @@ int jhcSpeechX::Utter ()
     // turn off recognition engine and start new sentence
     Listen(0, 0);
 //    jprintf("\n==> \"%c%s\"\n\n", toupper(emit[0]), emit + 1);
-    rc = tts_say(alt_pron(emit));
+    rc = tts_say(alt_pron(emit), pitch, rate);
     talk = 1;
   }
   return rc;

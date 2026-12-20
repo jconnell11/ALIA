@@ -72,7 +72,7 @@ public:
   // creation and configuration
   ~jhcVisCoord ();
   jhcVisCoord ();
-  int Stare () const {return (rwi.fn).AnyGaze();}
+  int Stare () const {return (rwi.ppl)->AnyGaze();}
 
   // processing parameter manipulation 
   int Defaults (const char *fname =NULL);
@@ -84,8 +84,8 @@ public:
   int Done (int face =0, int batt =-1);
 
   // output images
-  int GetView (void *pels, int fmt);
-  int GetMap (void *pels, int fmt);
+  int GetView (UC8 *pels, int fmt);
+  int GetMap (UC8 *pels, int fmt);
 
 
 // PRIVATE MEMBER FUNCTIONS
@@ -94,7 +94,7 @@ private:
   int kern_params (const char *fname);
 
   // output images
-  int get_bgr_bot (void *pels, const jhcImg& src) const;
-  int get_bgr_top (void *pels, const jhcImg& src) const;
+  int get_bgr_bot (UC8 *pels, const jhcImg& src) const;
+  int get_bgr_top (UC8 *pels, const jhcImg& src) const;
 
 };

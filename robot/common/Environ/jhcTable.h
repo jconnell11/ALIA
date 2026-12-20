@@ -4,7 +4,7 @@
 //
 ///////////////////////////////////////////////////////////////////////////
 //
-// Copyright 2021-2025 Etaoin Systems
+// Copyright 2021-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -49,7 +49,6 @@ friend class CBanzaiDoc;               // for debugging
 private:
   // surface detection
   jhcImg wmap, wbin, wsm, wcc;
-  jhcArr hhist;
   jhcBlob wlob;
   double wipp, zbot, zrng, ex, ey;
 
@@ -76,6 +75,10 @@ private:
 
 // PUBLIC MEMBER VARIABLES
 public:
+  // surface detection
+  jhcArr hhist;
+
+  // parameter sets
   jhcParam hps, cps;
 
   // surface preferences
@@ -87,6 +90,7 @@ public:
   // creation and initialization
   ~jhcTable ();
   jhcTable ();
+  double TableZ () const {return ztab;}
   double MidX () const {return wmap.RoiAvgX();}
   const jhcImg *Heights () const {return &wmap;}
 

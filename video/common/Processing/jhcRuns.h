@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 1999-2020 IBM Corporation
-// Copyright 2020-2024 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -75,6 +75,9 @@ public:
   int ExtendV (jhcImg& dest, const jhcImg& reg, const jhcImg& seed, int bdok =0) const;
   int ExtendD1 (jhcImg& dest, const jhcImg& reg, const jhcImg& seed, int bdok =0) const;
   int ExtendD2 (jhcImg& dest, const jhcImg& reg, const jhcImg& seed, int bdok =0) const;
+
+  // sensor densification
+  int StreakUp (jhcImg& dest, const jhcImg& src, int gap =10) const;
 
   // gap interpolation
   int MinRamp (jhcImg& dest, const jhcImg& src, int maxgap =5, int diag =1);

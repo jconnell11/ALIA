@@ -21,6 +21,8 @@
 // 
 ///////////////////////////////////////////////////////////////////////////
 
+// NOTE: ix version must be compiled separately for CPU (Rpi) and CUDA (Jet)!
+
 #ifndef __linux__
   #include <windows.h>
 #endif
@@ -29,7 +31,7 @@
 
 #include "Face/jhcFFindOCV.h"          // core computational class
 
-#include "Face/ffind_ocv.h"
+#include "ffind_ocv.h"
 
 
 ///////////////////////////////////////////////////////////////////////////

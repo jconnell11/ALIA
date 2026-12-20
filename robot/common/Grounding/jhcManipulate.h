@@ -120,6 +120,7 @@ private:
 private:
   // hand grip parameters
   double knob, mesa, choke, ecc0, down, gulp;
+  int plow, look;
 
   // finger grip parameters
   double loose, stip, otip, oht, olen, hys; 

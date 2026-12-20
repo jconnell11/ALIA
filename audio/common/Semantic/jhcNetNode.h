@@ -50,7 +50,7 @@
 
 class jhcNetNode final : public jhcAliaDesc
 {
-friend class jhcNodePool;
+friend class jhcNodePool;            // more restrictive than "protected"
 
 // PRIVATE MEMBER VARIABLES
 private:

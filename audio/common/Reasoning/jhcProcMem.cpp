@@ -326,7 +326,7 @@ int jhcProcMem::FindOps (jhcAliaDir *dir, jhcWorkMem& wmem, double pth, double m
 //= Create action-initiating operator based on trace and triggered by given context.
 // returns 1 if added, 0 if rejected for some reason
 
-int jhcProcMem::BuildSpur (const jhcGraphlet& ctx, jhcAliaChain *trace, double pref)
+int jhcProcMem::SpecSpur (const jhcGraphlet& ctx, jhcAliaChain *trace, double pref)
 {
   char date[40];
   jhcGraphlet pat;
@@ -523,7 +523,7 @@ int jhcProcMem::Load (const char *base, int add, int rpt, int level)
 // typically give base file name like "KB/Nemo_072721_1038", fcn adds ".ops"
 // returns number of operators saved, negative for problem
 
-int jhcProcMem::Save (const char *base, int level) const
+int jhcProcMem::Save (const char *base, int level, int sort) const
 {
   char full[200];
   const char *fname = base;
@@ -545,7 +545,10 @@ int jhcProcMem::Save (const char *base, int level) const
     fprintf(out, "// newly learned operators not in KB0 or KB2\n");
     fprintf(out, "// ==========================================\n\n");
   }
-  cnt = save_ops(out, level);
+  if (sort > 0)
+    cnt = sort_ops(out, level);
+  else
+    cnt = save_ops(out, level);
   fclose(out);
   return cnt;
 }
@@ -568,6 +571,33 @@ int jhcProcMem::save_ops (FILE *out, int level) const
         cnt++;
       }
     p = p->next;
+  }
+  return cnt;
+}
+
+
+//= Save all operators one category at a time.
+// returns number saved
+
+int jhcProcMem::sort_ops (FILE *out, int level) const
+{
+  JDIR_KIND cat[7] = {JDIR_FIND, JDIR_CHK, JDIR_ACH, JDIR_GATE, JDIR_ANTE, JDIR_DO, JDIR_NOTE};
+  jhcAliaOp *p;
+  int i, cnt = 0;
+
+  for (i = 0; i < 7; i++)
+  {
+    p = ops;
+    while (p != NULL)
+    {
+      if ((p->lvl >= level) && (p->kind == cat[i]))
+        if (p->Save(out, 1) > 0)
+        {
+          fprintf(out, "\n\n");
+          cnt++;
+        }
+      p = p->next;
+    }
   }
   return cnt;
 }

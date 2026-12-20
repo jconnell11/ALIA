@@ -22,9 +22,6 @@
     <Filter Include="Header Files\common video\Data">
       <UniqueIdentifier>{4b371c8b-2e86-4d3a-a137-e3a2fa97d623}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\common video\Face">
-      <UniqueIdentifier>{d8d4ecdc-a49f-44df-8e1d-1587eeef48e7}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Header Files\common video\Interface">
       <UniqueIdentifier>{39b0dfa4-e6bc-42d8-8ebf-bfb53c3e5d18}</UniqueIdentifier>
     </Filter>
@@ -54,9 +51,6 @@
     <ClInclude Include="..\..\video\common\Data\jhcRoi.h">
       <Filter>Header Files\common video\Data</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\video\common\Face\freco_nkr.h">
-      <Filter>Header Files\common video\Face</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\video\common\Interface\jhcMessage.h">
       <Filter>Header Files\common video\Interface</Filter>
     </ClInclude>
@@ -74,6 +68,9 @@
     </ClInclude>
     <ClInclude Include="..\..\video\common\jhc_pthread.h">
       <Filter>Header Files\common video</Filter>
+    </ClInclude>
+    <ClInclude Include="freco_nkr.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

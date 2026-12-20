@@ -109,7 +109,7 @@ int jhcSocial::snd_params (const char *fname)
   ps->NextSpecF( &pdist,  36.0, "Close person offset (in)");
   ps->NextSpecF( &rsp,     0.5, "Rise rate for tall");
   ps->NextSpecF( &sdev,   15.0, "Face sound offset (deg)");
-  ps->NextSpecF( &aimed,   2.0, "Gaze final offset (deg)");
+  ps->NextSpecF( &aimed,   5.0, "Gaze final offset (deg)");     // was 2
   ps->NextSpecF( &gsp,     0.5, "Gaze rate for sound"); 
 
   ps->NextSpecF( &side,   30.0, "Body rotate thresh (deg)");    // 0 = don't 
@@ -205,7 +205,7 @@ void jhcSocial::local_platform (void *soma, const char *kind)
   if (strcmp(kind, "jhcVisGrok") != 0)           // type check
     return;
   rwi = (jhcVisGrok *) soma;
-  s3 = &(rwi->s3);
+  ppl  = rwi->ppl;
   body = rwi->body;
   neck = rwi->neck;
   lift = rwi->lift;
@@ -237,9 +237,12 @@ void jhcSocial::local_volunteer ()
     return;
   if (rwi->SpeechRC() == 2)
     bind_user((rwi->tk).Speaking());
-  vip_seen();   
+  dude_close();
+  vip_seen();
   dude_seen();   
-  dude_close(); 
+//  if (dude_close() <= 0)
+//    if (vip_seen() <= 0)
+//      dude_seen();   
   lost_dudes();
   wmem_heads();
 }
@@ -304,9 +307,9 @@ void jhcSocial::bind_user (int sp)
     return;
 
   // get name associated with head (if any)
-  t = s3->TrackIndex(sp);
-  name = (rwi->fn).FaceName(t);
-  jprintf(1, dbg, "  ... SPEAKER ... visual head %s (%s)\n", dude->Nick(), name);
+  t = ppl->Track(sp);
+  name = ppl->Name(t);
+  jprintf(1, dbg, "  ... SPEAKER ... <visual head> %s (%s)\n", dude->Nick(), name);
 
   // see if user needs to be changed
   id = atree->ExtRef(user, 1);
@@ -318,29 +321,88 @@ void jhcSocial::bind_user (int sp)
 
   // keep user but steal track ID (unlinks dude node if any) - no NOTEs
   atree->BuildIn(chg);
+  atree->XferProps(user, dude);                  // for GC seeding
   link_track(user, t);
-  atree->NameNode(user, name); 
-  atree->AddProp(user, "hq", "visible", 0, -1.0, 1);
   atree->RevealAll(chg);
   atree->BuildIn(NULL);
 }
 
 
+//= Generate an event whenever any person gets inside the robot's personal space.
+// pal is positive if "close" already signalled, prox is positive if "very close" signalled
+// states: "X is close" where X is a person and perhaps has a name
+// returns 1 if generated NOTE else 0
+
+int jhcSocial::dude_close ()
+{
+  jhcMatrix hd(4);
+  jhcAliaDesc *agt;
+  double dist, front = (rwi->nav).Nose(), gone = 1.5 * pnear;
+  int t, id, close, very, note = 0;
+
+  // see if there is some person in view
+  if ((t = rwi->ClosestFace(front)) < 0)
+  { 
+    prox = 0;
+    pal = 0;
+    return 0;
+  }
+
+  // find distance of closest person to front of robot
+  id = ppl->GetID(t);
+  ppl->HeadXYZ(hd, t);
+  dist = rwi->FrontDist(&hd);
+  close = (((dist < pnear) && (id != pal)) ? 1 : 0);
+  very  = (((dist < scare) && ((prox <= 0) || (id != pal))) ? 1 : 0);
+
+  // if something newly close or very close
+  if ((close > 0) || (very > 0))
+  {
+    // generally make new node for person        
+    if ((agt = rpt->NodeFor(ppl->GetID(t), 1)) == NULL)
+      agt = rpt->NewObj("dude");
+    link_track(agt, t);
+
+    // generate NOTE telling newly achieved degree of proximity
+    rpt->StartNote();
+    if (very > 0) 
+      rpt->NewDeg(agt, "hq", "close", "very");
+    else 
+      rpt->NewProp(agt, "hq", "close");
+    std_props(agt, t);
+    rpt->FinishNote();
+    note = 1;
+  }
+
+  // adjust hysteretic signalling states
+  if (dist < scare)
+    prox = 1;                // "very" reported
+  if (dist >= pnear)
+    prox = 0;                // allow new "very" 
+  if (dist < pnear)
+    pal = id;                // "close" reported
+  if (dist >= gone)
+    pal = 0;                 // allow new "close"
+  return note;
+}
+
+
 //= Inject NOTE saying a particular person's face has just been recognized.
 // states: "X is Y"
+// returns 1 if generated NOTE else 0
 
-void jhcSocial::vip_seen ()
+int jhcSocial::vip_seen ()
 {
   jhcAliaDesc *agt;
   int t, prev = reco;
 
   // see if newly recognized person is different from last one
-  if ((t = (rwi->fn).JustNamed()) >= 0)
-    if ((reco = s3->PersonID(t)) != prev)
+  if ((t = ppl->JustNamed()) >= 0)
+    if ((reco = ppl->GetID(t)) != prev)
     {
       // find wmem node compatible with name or make new one
-      if ((agt = rpt->Person((rwi->fn).FaceName(t))) == NULL)
-        if ((agt = rpt->NodeFor(s3->PersonID(t), 1)) == NULL)
+      if ((agt = rpt->Person(ppl->Name(t))) == NULL)
+        if ((agt = rpt->NodeFor(ppl->GetID(t), 1)) == NULL)
           agt = rpt->NewObj("dude");
       link_track(agt, t);
 
@@ -348,7 +410,9 @@ void jhcSocial::vip_seen ()
       rpt->StartNote();
       std_props(agt, t);
       rpt->FinishNote();
+      return 1;
     }
+  return 0;
 }
 
 
@@ -374,7 +438,7 @@ void jhcSocial::dude_seen ()
   if ((prev == 0) || (jms_secs(seen, prev) > alone))
   {
     // generally make new node for person        
-    if ((agt = rpt->NodeFor(s3->PersonID(t), 1)) == NULL)
+    if ((agt = rpt->NodeFor(ppl->GetID(t), 1)) == NULL)
       agt = rpt->NewObj("dude");
     link_track(agt, t);
 
@@ -383,60 +447,6 @@ void jhcSocial::dude_seen ()
     std_props(agt, t);
     rpt->FinishNote();
   }
-}
-
-
-//= Generate an event whenever any person gets inside the robot's personal space.
-// pal is positive if "close" already signalled, prox is positive if "very close" signalled
-// states: "X is close" where X is a person and perhaps has a name
-
-void jhcSocial::dude_close ()
-{
-  jhcAliaDesc *agt;
-  double dist, front = (rwi->nav).Nose(), gone = 1.5 * pnear;
-  int t, id, close, very;
-
-  // see if there is some person in view
-  if ((t = rwi->ClosestFace(front)) < 0)
-  { 
-    prox = 0;
-    pal = 0;
-    return;
-  }
-
-  // find distance of closest person to front of robot
-  id = s3->PersonID(t);
-  dist = rwi->FrontDist(s3->RefPerson(t));  
-  close = (((dist < pnear) && (id != pal)) ? 1 : 0);
-  very  = (((dist < scare) && ((prox <= 0) || (id != pal))) ? 1 : 0);
-
-  // if something newly close or very close
-  if ((close > 0) || (very > 0))
-  {
-    // generally make new node for person        
-    if ((agt = rpt->NodeFor(s3->PersonID(t), 1)) == NULL)
-      agt = rpt->NewObj("dude");
-    link_track(agt, t);
-
-    // generate NOTE telling newly achieved degree of proximity
-    rpt->StartNote();
-    if (very > 0) 
-      rpt->NewDeg(agt, "hq", "close", "very");
-    else 
-      rpt->NewProp(agt, "hq", "close");
-    std_props(agt, t);
-    rpt->FinishNote();
-  }
-
-  // adjust hysteretic signalling states
-  if (dist < scare)
-    prox = 1;                // "very" reported
-  if (dist >= pnear)
-    prox = 0;                // allow new "very" 
-  if (dist < pnear)
-    pal = id;                // "close" reported
-  if (dist >= gone)
-    pal = 0;                 // allow new "close"
 }
 
 
@@ -449,7 +459,7 @@ void jhcSocial::lost_dudes ()
   int id = 0;
 
   while ((id = rpt->VisEnum(id, 1)) > 0)
-    if (s3->TrackIndex(id) < 0)   
+    if (ppl->Track(id) < 0)   
     {
       rpt->StartNote();
       rpt->NewProp(rpt->NodeFor(id, 1), "hq", "visible", 1);
@@ -464,24 +474,23 @@ void jhcSocial::lost_dudes ()
 
 void jhcSocial::wmem_heads ()
 {
-  jhcBodyData *p;
   jhcAliaDesc *agt;
-  const char *name;
-  int i, nlim = s3->PersonLim();
+  const char *tag, *name;
+  int i, id, nlim = ppl->NumPeople();
 
   for (i = 0; i < nlim; i++)
-    if (s3->PersonOK(i))
+    if (ppl->Okay(i))
     {
-      p = s3->RefPerson(i);
-      if ((agt = rpt->NodeFor(p->id, 1)) == NULL)
+      id = ppl->GetID(i);
+      tag = ppl->Name(i);
+      if ((agt = rpt->NodeFor(id, 1)) == NULL)
       {
-        p->state = 0;                            // do not draw
-        if (strchr(p->tag, '-') != NULL)         // node nickname
-          p->tag[0] = '\0';
+        if (strchr(tag, '-') != NULL)            // node nickname
+          ppl->SetName(i, "");
       }                                   
       else if ((name = rpt->Name(agt)) != NULL)
-        if ((p->tag[0] == '\0') || (strchr(p->tag, '-') != NULL))
-          strcpy_s(p->tag, name);                // net-derived name
+        if ((*tag == '\0') || (strchr(tag, '-') != NULL))
+          ppl->SetName(i, name);                 // net-derived name
     }
 }
 
@@ -514,7 +523,7 @@ int jhcSocial::soc_talk0 (const jhcAliaDesc& desc, int i)
 
 int jhcSocial::soc_talk (const jhcAliaDesc& desc, int i)
 {
-  double ht, rads, pan, tilt, gerr, berr;
+  double ht, rads, pan, tilt, gerr, berr, h0 = 30.0, h1 = 74.0;
   int t;
 
   // lock to sensor cycle 
@@ -522,7 +531,7 @@ int jhcSocial::soc_talk (const jhcAliaDesc& desc, int i)
     return 0;
   if (rwi->Ghost())
     return NoHW(gok, i);
-  if (rwi->CommOK() <= 0)
+  if ((rwi->NeckOK() <= 0) || (rwi->BaseOK() <= 0) || (rwi->MicOK() <= 0))
     return err_body();
   ht = lift->Height();
 
@@ -536,7 +545,7 @@ int jhcSocial::soc_talk (const jhcAliaDesc& desc, int i)
 
     caux[i] = (rwi->mic)->VoiceDir();
     rads = D2R * (caux[i] + 90.0);
-    cpos[i].SetVec3(pdist * cos(rads), pdist * sin(rads), s3->h0);
+    cpos[i].SetVec3(pdist * cos(rads), pdist * sin(rads), h0);
     cst[i] = 2;
   }
   else 
@@ -545,7 +554,7 @@ int jhcSocial::soc_talk (const jhcAliaDesc& desc, int i)
   // always check for head aligned with sound direction (speaker = user)
   if ((t = rwi->HeadAlong(cpos[i], caux[i], sdev)) >= 0)
   {
-    bind_user(s3->PersonID(t)); 
+    bind_user(ppl->GetID(t)); 
     if (cst[i] > 1)
       ct0[i] = 0;
     cst[i] = 1;
@@ -573,7 +582,7 @@ int jhcSocial::soc_talk (const jhcAliaDesc& desc, int i)
     }
     if (cst[i] == 1)
       return 1;
-    cpos[i].SetZ(s3->h1);
+    cpos[i].SetZ(h1);
     ct0[i] = 0;
     cst[i] = 3;
     jprintf(2, dbg, "|- Social %d: rise for head\n", cbid[i]);
@@ -631,7 +640,7 @@ int jhcSocial::soc_orient0 (const jhcAliaDesc& desc, int i)
 
 int jhcSocial::soc_orient (const jhcAliaDesc& desc, int i)
 {
-  const jhcMatrix *targ;
+  jhcMatrix targ(4);
   double pan, tilt;
   int id;
 
@@ -642,17 +651,17 @@ int jhcSocial::soc_orient (const jhcAliaDesc& desc, int i)
     return 0;
   if (rwi->Ghost())
     return NoHW(gok, i);
-  if (rwi->CommOK() <= 0)
+  if ((rwi->NeckOK() <= 0) || (rwi->BaseOK() <= 0) || (rwi->MicOK() <= 0))
     return err_body();
 
   // see if timeout then check if person is still there 
   if (jms_diff(jms_now(), ct0[i]) > 0)
     return -1;
-  if ((targ = s3->GetID(id)) == NULL)
+  if (ppl->HeadXYZ(targ, ppl->Track(id)) <= 0)
     return -1;
 
   // re-issue basic command if face not in view
-  neck->AimFor(pan, tilt, *targ, lift->Height());
+  neck->AimFor(pan, tilt, targ, lift->Height());
   if ((fabs(pan) <= ptol) && (fabs(tilt) <= ttol))
     return 1;
   if (cst[i] <= 0)
@@ -695,13 +704,13 @@ int jhcSocial::soc_look (const jhcAliaDesc& desc, int i)
     return 0;
   if (rwi->Ghost())
     return NoHW(gok, i);
-  if (rwi->CommOK() <= 0)
+  if ((rwi->NeckOK() <= 0) || (rwi->BaseOK() <= 0))
     return err_body();
 
   // see if timeout then check if person is still there 
   if (jms_diff(jms_now(), ct0[i]) > 0)
     return -1;
-  if (s3->GetID(id) == NULL)
+  if (ppl->Track(id) < 0)
     return -1;
 
   // re-issue basic command if face not centered
@@ -738,7 +747,7 @@ int jhcSocial::soc_align0 (const jhcAliaDesc& desc, int i)
 
 int jhcSocial::soc_align (const jhcAliaDesc& desc, int i)
 {
-  const jhcMatrix *targ;
+  jhcMatrix targ(4);
   int id;
 
   // lock to sensor cycle 
@@ -748,17 +757,17 @@ int jhcSocial::soc_align (const jhcAliaDesc& desc, int i)
     return 0;
   if (rwi->Ghost())
     return NoHW(gok, i);
-  if (rwi->CommOK() <= 0)
+  if ((rwi->NeckOK() <= 0) || (rwi->BaseOK() <= 0))
     return err_body();
 
   // see if timeout then check if person is still there
   if (jms_diff(jms_now(), ct0[i]) > 0)
     return -1;
-  if ((targ = s3->GetID(id)) == NULL)
+  if (ppl->HeadXYZ(targ, ppl->Track(id)) <= 0)
     return -1;
 
   // re-issue basic command if face not centered and body aligned
-  if ((rwi->PersonErr(id) <= aimed) && (fabs(targ->PanVec3() - 90.0) <= btol)) 
+  if ((rwi->PersonErr(id) <= aimed) && (fabs(targ.PanVec3() - 90.0) <= btol)) 
     return 1;
   if (cst[i] <= 0)
   {
@@ -796,7 +805,7 @@ int jhcSocial::soc_approach0 (const jhcAliaDesc& desc, int i)
 
 int jhcSocial::soc_approach (const jhcAliaDesc& desc, int i)
 {
-  const jhcMatrix *targ;
+  jhcMatrix targ(4);
   double xs, td, ta, off, dtol = 2.0;
   int id;
 
@@ -807,7 +816,7 @@ int jhcSocial::soc_approach (const jhcAliaDesc& desc, int i)
     return 0;
   if (rwi->Ghost())
     return NoHW(gok, i);
-  if (rwi->CommOK() <= 0)
+  if ((rwi->NeckOK() <= 0) || (rwi->BaseOK() <= 0))
     return err_body();
 
   // see if timeout then check if person is still there 
@@ -816,15 +825,15 @@ int jhcSocial::soc_approach (const jhcAliaDesc& desc, int i)
     jprintf(1, dbg, " { soc_approach: timeout %3.1f secs }\n", xs);
     return -1;
   }
-  if ((targ = s3->GetID(id)) == NULL)
+  if (ppl->HeadXYZ(targ, ppl->Track(id)) <= 0)
   {
     jprintf(1, dbg, " { soc_approach: lost person %s }\n", cobj[i]->Nick()); 
     return -1;
   }
 
   // get heading and distance to target
-  td = targ->PlaneVec3();
-  ta = targ->PanVec3() - 90.0;
+  td = targ.PlaneVec3();
+  ta = targ.PanVec3() - 90.0;
 
   // re-issue basic command (drive forward if orientation okay)
   if (cst[i] <= 0)
@@ -872,7 +881,7 @@ int jhcSocial::soc_retreat0 (const jhcAliaDesc& desc, int i)
 
 int jhcSocial::soc_retreat (const jhcAliaDesc& desc, int i)
 {
-  const jhcMatrix *targ;
+  jhcMatrix targ(4);
   double xs, td, ta, off, safe = 1.2 * cozy, dtol = 2.0;
   int id;
 
@@ -883,7 +892,7 @@ int jhcSocial::soc_retreat (const jhcAliaDesc& desc, int i)
     return 0;
   if (rwi->Ghost())
     return NoHW(gok, i);
-  if (rwi->CommOK() <= 0)
+  if ((rwi->NeckOK() <= 0) || (rwi->BaseOK() <= 0))
     return err_body();
 
   // see if timeout then check if person is still there 
@@ -892,15 +901,15 @@ int jhcSocial::soc_retreat (const jhcAliaDesc& desc, int i)
     jprintf(1, dbg, " { soc_retreat: timeout %3.1f secs [%3.1f] }\n", aquit + xs, aquit);
     return -1;
   }
-  if ((targ = s3->GetID(id)) == NULL)
+  if (ppl->HeadXYZ(targ, ppl->Track(id)) <= 0)
   {
     jprintf(1, dbg, " { soc_retreat: lost person %s }\n", cobj[i]->Nick()); 
     return -1;
   }
 
   // get heading and distance to target, check if done
-  td = targ->PlaneVec3();
-  ta = targ->PanVec3() - 90.0;
+  td = targ.PlaneVec3();
+  ta = targ.PanVec3() - 90.0;
   off = rwi->FrontDist(td, ta);
   if ((fabs(off - safe) <= dtol) && (fabs(ta) <= direct))
     return 1;
@@ -939,7 +948,7 @@ int jhcSocial::soc_follow0 (const jhcAliaDesc& desc, int i)
 int jhcSocial::soc_follow (const jhcAliaDesc& desc, int i)
 {
   jhcAliaDesc *agt = desc.Val("arg");
-  const jhcMatrix *targ;
+  jhcMatrix targ(4);
   double td, ta;
   int id;
   
@@ -950,19 +959,19 @@ int jhcSocial::soc_follow (const jhcAliaDesc& desc, int i)
     return 0;
   if (rwi->Ghost())
     return NoHW(gok, i);
-  if (rwi->CommOK() <= 0)
+  if ((rwi->NeckOK() <= 0) || (rwi->BaseOK() <= 0))
     return err_body();
 
   // check if person is still there 
-  if ((targ = s3->GetID(id)) == NULL)
+  if (ppl->HeadXYZ(targ, ppl->Track(id)) <= 0)
   {
     jprintf(1, dbg, " { soc_follow: lost person %s }\n", cobj[i]->Nick()); 
     return -1;
   }
 
   // get heading and distance to target, complain if too far
-  ta = targ->PanVec3() - 90.0;
-  if ((td = rwi->FrontDist(targ)) > worry)
+  ta = targ.PanVec3() - 90.0;
+  if ((td = rwi->FrontDist(&targ)) > worry)
   {
     rpt->StartNote();
     rpt->NewProp(agt, "hq", "far away");
@@ -1133,8 +1142,6 @@ int jhcSocial::err_body ()
 {
   jhcAliaDesc *part, *own, *arm, *fail;
 
-rwi->Broken();
-
   rpt->StartNote();
   part = rpt->NewObj("sys");
   own = rpt->NewProp(part, "ako", "body");
@@ -1176,20 +1183,21 @@ int jhcSocial::err_person (jhcAliaDesc *dude)
 
 void jhcSocial::link_track (jhcAliaDesc *agt, int t)
 {
-  jhcBodyData *p = s3->RefPerson(t);
-  jhcAliaDesc *old = rpt->NodeFor(p->id, 1);
+  int id = ppl->GetID(t);
+  jhcAliaDesc *old = rpt->NodeFor(id, 1);
+  const char *tag;
 
   // associate id for track with given node (if changed)
   if (agt != old)
   {
-    rpt->NewProp(old, "hq", "visible", 1, -1.0);           // no NOTE
-    rpt->VisAssoc(p->id, agt, 1);
+    rpt->NewProp(old, "hq", "visible", 1, -1.0);     // no NOTE 
+    rpt->VisAssoc(id, agt, 1);
   }
 
   // mark as drawable with some label
-  if (p->tag[0] == '\0')
-    strcpy_s(p->tag, agt->Nick());
-  p->state = 1;                       
+  tag = ppl->Name(t);
+  if (*tag == '\0')
+    ppl->SetName(t, agt->Nick());
   rpt->NewFound(agt);                            // eligible for FIND
 }
 
@@ -1200,17 +1208,19 @@ void jhcSocial::link_track (jhcAliaDesc *agt, int t)
 void jhcSocial::std_props (jhcAliaDesc *agt, int t)
 {
   char first[80];
-  const char *name = (rwi->fn).FaceName(t);
+  const char *name = ppl->Name(t);
   char *end;
 
   // add full name and first name (if needed)
-  if ((name != NULL) && (*name != '\0'))
+  if ((name != NULL) && (*name != '\0') && (strchr(name, '-') == NULL))
   {
     rpt->NewProp(agt, "name", name, 0, 1.0, 1);
     strcpy_s(first, name);
     if ((end = strchr(first, ' ')) != NULL)
+    {
       *end = '\0';
-    rpt->NewProp(agt, "name", first, 0, 1.0, 1);
+      rpt->NewProp(agt, "name", first, 0, 1.0, 1);         
+    }
   }
 
   // basic item category and state (for new nodes)

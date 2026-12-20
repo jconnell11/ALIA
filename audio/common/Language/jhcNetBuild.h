@@ -81,6 +81,7 @@ private:
   JSP_ACT hail_tag () const;
   JSP_ACT greet_tag () const;
   JSP_ACT farewell_tag () const;
+  JSP_ACT repeat_tag () const;
   JSP_ACT unk_tag (const char *unk) const;
   JSP_ACT add_tag (JSP_ACT spact, const char *alist, const char *sent);
   JSP_ACT rev_tag (JSP_ACT spact, jhcAliaChain *main, const char *alist) const;

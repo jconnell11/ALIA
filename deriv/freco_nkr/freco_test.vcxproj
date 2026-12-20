@@ -146,12 +146,12 @@
     <ClInclude Include="..\..\video\common\Data\jhcImgIO.h" />
     <ClInclude Include="..\..\video\common\Data\jhcName.h" />
     <ClInclude Include="..\..\video\common\Data\jhcRoi.h" />
-    <ClInclude Include="..\..\video\common\Face\freco_nkr.h" />
     <ClInclude Include="..\..\video\common\Interface\jhcMessage.h" />
     <ClInclude Include="..\..\video\common\Interface\jms_x.h" />
     <ClInclude Include="..\..\video\common\Interface\jprintf.h" />
     <ClInclude Include="..\..\video\common\jhcGlobal.h" />
     <ClInclude Include="..\..\video\common\jhc_conio.h" />
+    <ClInclude Include="freco_nkr.h" />
   </ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />
   <ImportGroup Label="ExtensionTargets">

@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 1999-2019 IBM Corporation
-// Copyright 2020-2024 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -697,6 +697,32 @@ int jhcColor::GMDiff (jhcImg& dest, const jhcImg& src, double sc) const
       val = (int) s[1] + (int) s[1] - (int) s[0] - (int) s[2];
       *d++ = scaled[val + 510];
       s += 3; 
+    }
+  return 1;
+}
+
+
+//= Produces CbCr color space comp0nents rotated by 45 degrees for skin tone.
+// YCrCb has a compact flesh point, rotated axes to match diagonal elongation
+
+int jhcColor::FleshDiffs (jhcImg& cb, jhcImg& cr, const jhcImg& src) const
+{
+  if (!src.Valid(3) || !src.SameSize(cb, 1) || !src.SameSize(cr, 1))
+    return Fatal("Bad images to jhcColor::FleshDiffs");
+  cb.CopyRoi(src);
+  cr.CopyRoi(src);
+
+  // general ROI case
+  int x, y, rw = src.RoiW(), rh = src.RoiH(), ssk = src.RoiSkip(), dsk = cr.RoiSkip();  
+  const UC8 *s = src.RoiSrc();
+  UC8 *b = cb.RoiDest(), *r = cr.RoiDest();
+
+  // compute color components
+  for (y = rh; y > 0; y--, b += dsk, r += dsk, s += ssk)
+    for (x = rw; x > 0; x--, b++, r++, s += 3)
+    {
+      *b = (UC8)((  56 * s[2] - 127 * s[1] +  71 * s[0] + 32768) >> 8);
+      *r = (UC8)((-127 * s[2] +  17 * s[1] + 110 * s[0] + 32768) >> 8);
     }
   return 1;
 }
@@ -1468,6 +1494,38 @@ int jhcColor::SkinTone2 (jhcImg& dest, const jhcImg& src) const
 {
   // parameters:            H0   H1  S0  S1  I0   I1
   return SoftHSI(dest, src, 245, 15, 10, 80, 50, 230, 10, 20, 20);
+}
+
+
+
+//= Generates pixel mask for skin colored regions using modified YCrCr color space.
+// YCrCb has a compact flesh point, rotated axes to match diagonal elongation
+
+int jhcColor::FleshArea (jhcImg& dest, const jhcImg& src, int b0, int b1, int r0, int r1) const
+{
+  if (!src.Valid(3) || !src.SameSize(dest, 1))
+    return Fatal("Bad images to jhcColor::FleshArea");
+  dest.CopyRoi(src);
+
+  // general ROI case
+  int x, y, b, r, rw = src.RoiW(), rh = src.RoiH(), ssk = src.RoiSkip(), dsk = dest.RoiSkip();  
+  const UC8 *s = src.RoiSrc();
+  UC8 *d = dest.RoiDest();
+
+  // compute color components
+  for (y = rh; y > 0; y--, d += dsk, s += ssk)
+    for (x = rw; x > 0; x--, d++, s += 3)
+    {
+      *d = 0;
+      b = (  56 * s[2] - 127 * s[1] +  71 * s[0] + 32768) >> 8;
+      if ((b < b0) || (b > b1))
+        continue;
+      r = (-127 * s[2] +  17 * s[1] + 110 * s[0] + 32768) >> 8;
+      if ((r < r0) || (r > r1))
+        continue;
+      *d = 255;
+    }
+  return 1;
 }
 
 

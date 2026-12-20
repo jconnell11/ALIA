@@ -55,7 +55,7 @@ private:
   jhcVisGrok *rwi;
 
   // useful subparts of platform
-  jhcStare3D *s3;
+  jhcPeople *ppl;
   jhcGenBody *body;
   jhcGenNeck *neck;
   jhcGenLift *lift;
@@ -120,9 +120,9 @@ private:
 
   // reported events
   void bind_user (int sp);
-  void vip_seen ();
+  int dude_close ();
+  int vip_seen ();
   void dude_seen ();
-  void dude_close ();
   void lost_dudes ();
   void wmem_heads ();
 
@@ -151,7 +151,6 @@ private:
   int err_person (jhcAliaDesc *dude);
   void link_track (jhcAliaDesc *agt, int t);
   void std_props (jhcAliaDesc *agt, int t);
-
 
 };
 

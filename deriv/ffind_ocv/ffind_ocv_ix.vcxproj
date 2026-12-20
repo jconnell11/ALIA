@@ -5,22 +5,6 @@
       <Configuration>Debug</Configuration>
       <Platform>ARM</Platform>
     </ProjectConfiguration>
-    <ProjectConfiguration Include="Honey|ARM">
-      <Configuration>Honey</Configuration>
-      <Platform>ARM</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Honey|ARM64">
-      <Configuration>Honey</Configuration>
-      <Platform>ARM64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Honey|x64">
-      <Configuration>Honey</Configuration>
-      <Platform>x64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Honey|x86">
-      <Configuration>Honey</Configuration>
-      <Platform>x86</Platform>
-    </ProjectConfiguration>
     <ProjectConfiguration Include="Jet|ARM">
       <Configuration>Jet</Configuration>
       <Platform>ARM</Platform>
@@ -37,32 +21,16 @@
       <Configuration>Jet</Configuration>
       <Platform>x86</Platform>
     </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|ARM">
-      <Configuration>Release</Configuration>
-      <Platform>ARM</Platform>
-    </ProjectConfiguration>
     <ProjectConfiguration Include="Debug|ARM64">
       <Configuration>Debug</Configuration>
-      <Platform>ARM64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|ARM64">
-      <Configuration>Release</Configuration>
       <Platform>ARM64</Platform>
     </ProjectConfiguration>
     <ProjectConfiguration Include="Debug|x86">
       <Configuration>Debug</Configuration>
       <Platform>x86</Platform>
     </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|x86">
-      <Configuration>Release</Configuration>
-      <Platform>x86</Platform>
-    </ProjectConfiguration>
     <ProjectConfiguration Include="Debug|x64">
       <Configuration>Debug</Configuration>
-      <Platform>x64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|x64">
-      <Configuration>Release</Configuration>
       <Platform>x64</Platform>
     </ProjectConfiguration>
     <ProjectConfiguration Include="Rpi|ARM">
@@ -96,13 +64,7 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'" Label="Configuration">
     <UseDebugLibraries>true</UseDebugLibraries>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|ARM'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Honey|ARM'" Label="Configuration">
     <UseDebugLibraries>false</UseDebugLibraries>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Jet|ARM'" Label="Configuration">
@@ -111,13 +73,7 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x86'" Label="Configuration">
     <UseDebugLibraries>true</UseDebugLibraries>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x86'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|x86'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Honey|x86'" Label="Configuration">
     <UseDebugLibraries>false</UseDebugLibraries>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Jet|x86'" Label="Configuration">
@@ -126,17 +82,7 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
     <UseDebugLibraries>true</UseDebugLibraries>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>WSL2_1_0</PlatformToolset>
-    <ConfigurationType>DynamicLibrary</ConfigurationType>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|x64'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>WSL2_1_0</PlatformToolset>
-    <ConfigurationType>DynamicLibrary</ConfigurationType>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Honey|x64'" Label="Configuration">
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>WSL2_1_0</PlatformToolset>
     <ConfigurationType>DynamicLibrary</ConfigurationType>
@@ -146,17 +92,7 @@
     <PlatformToolset>WSL2_1_0</PlatformToolset>
     <ConfigurationType>DynamicLibrary</ConfigurationType>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-    <ConfigurationType>DynamicLibrary</ConfigurationType>
-    <PlatformToolset>Remote_GCC_1_0</PlatformToolset>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|ARM64'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-    <ConfigurationType>DynamicLibrary</ConfigurationType>
-    <PlatformToolset>Remote_GCC_1_0</PlatformToolset>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Honey|ARM64'" Label="Configuration">
     <UseDebugLibraries>false</UseDebugLibraries>
     <ConfigurationType>DynamicLibrary</ConfigurationType>
     <PlatformToolset>Remote_GCC_1_0</PlatformToolset>
@@ -174,15 +110,7 @@
   <ImportGroup Label="Shared" />
   <ImportGroup Label="PropertySheets" />
   <PropertyGroup Label="UserMacros" />
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <TargetName>libffind_ocv</TargetName>
-    <TargetExt>.so</TargetExt>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|x64'">
-    <TargetName>libffind_ocv</TargetName>
-    <TargetExt>.so</TargetExt>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Honey|x64'">
     <TargetName>libffind_ocv</TargetName>
     <TargetExt>.so</TargetExt>
   </PropertyGroup>
@@ -190,19 +118,7 @@
     <TargetName>libffind_ocv</TargetName>
     <TargetExt>.so</TargetExt>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
-    <TargetName>libffind_ocv</TargetName>
-    <RemoteCCompileToolExe>aarch64-linux-gnu-g++</RemoteCCompileToolExe>
-    <RemoteCppCompileToolExe>aarch64-linux-gnu-g++</RemoteCppCompileToolExe>
-    <RemoteLdToolExe>aarch64-linux-gnu-g++</RemoteLdToolExe>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|ARM64'">
-    <TargetName>libffind_ocv</TargetName>
-    <RemoteCCompileToolExe>aarch64-linux-gnu-g++</RemoteCCompileToolExe>
-    <RemoteCppCompileToolExe>aarch64-linux-gnu-g++</RemoteCppCompileToolExe>
-    <RemoteLdToolExe>aarch64-linux-gnu-g++</RemoteLdToolExe>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Honey|ARM64'">
     <TargetName>libffind_ocv</TargetName>
     <RemoteCCompileToolExe>aarch64-linux-gnu-g++</RemoteCCompileToolExe>
     <RemoteCppCompileToolExe>aarch64-linux-gnu-g++</RemoteCppCompileToolExe>
@@ -230,7 +146,6 @@
     <ClInclude Include="..\..\video\common\Data\jhcImg.h" />
     <ClInclude Include="..\..\video\common\Data\jhcParam.h" />
     <ClInclude Include="..\..\video\common\Data\jhcRoi.h" />
-    <ClInclude Include="..\..\video\common\Face\ffind_ocv.h" />
     <ClInclude Include="..\..\video\common\Face\jhcFFind.h" />
     <ClInclude Include="..\..\video\common\Face\jhcFFindOCV.h" />
     <ClInclude Include="..\..\video\common\Interface\jhcMessage.h" />
@@ -238,31 +153,12 @@
     <ClInclude Include="..\..\video\common\jhcGlobal.h" />
     <ClInclude Include="..\..\video\common\jhc_conio.h" />
     <ClInclude Include="..\..\video\common\jhc_str_s.h" />
+    <ClInclude Include="ffind_ocv.h" />
   </ItemGroup>
   <ItemGroup>
     <None Include="res\ffind.casc.arm64" />
   </ItemGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <ClCompile>
-      <AdditionalIncludeDirectories>.;..\..\robot\common;..\..\video\common;..\..\audio\common;$(StlIncludeDirectories);%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-    </ClCompile>
-    <Link>
-      <LibraryDependencies>opencv_core;opencv_imgproc;opencv_objdetect</LibraryDependencies>
-      <AdditionalDependencies>/usr/share/ffind.casc.x64;$(StlAdditionalDependencies);%(Link.AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>%(Link.AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-    </Link>
-  </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|x64'">
-    <ClCompile>
-      <AdditionalIncludeDirectories>.;..\..\robot\common;..\..\video\common;..\..\audio\common;$(StlIncludeDirectories);%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-    </ClCompile>
-    <Link>
-      <LibraryDependencies>opencv_core;opencv_imgproc;opencv_objdetect</LibraryDependencies>
-      <AdditionalDependencies>/usr/share/ffind.casc.x64;$(StlAdditionalDependencies);%(Link.AdditionalDependencies)</AdditionalDependencies>
-      <AdditionalLibraryDirectories>%(Link.AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-    </Link>
-  </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Honey|x64'">
     <ClCompile>
       <AdditionalIncludeDirectories>.;..\..\robot\common;..\..\video\common;..\..\audio\common;$(StlIncludeDirectories);%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
@@ -282,39 +178,7 @@
       <AdditionalLibraryDirectories>%(Link.AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
-    <ClCompile>
-      <AdditionalIncludeDirectories>.;../../video/common;/usr/include/opencv4;$(StlIncludeDirectories);%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <ShowIncludes>false</ShowIncludes>
-    </ClCompile>
-    <Link>
-      <LibraryDependencies>opencv_core;opencv_imgproc;opencv_objdetect</LibraryDependencies>
-      <AdditionalLibraryDirectories>/usr/lib/aarch64-linux-gnu;%(Link.AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <ShowProgress>false</ShowProgress>
-      <VerboseOutput>false</VerboseOutput>
-      <Trace>false</Trace>
-      <OptimizeforMemory>false</OptimizeforMemory>
-      <SharedLibrarySearchPath>%(Link.SharedLibrarySearchPath)</SharedLibrarySearchPath>
-      <AdditionalDependencies>res/ffind.casc.arm64;$(StlAdditionalDependencies);%(Link.AdditionalDependencies)</AdditionalDependencies>
-    </Link>
-  </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|ARM64'">
-    <ClCompile>
-      <AdditionalIncludeDirectories>.;../../video/common;/usr/include/opencv4;$(StlIncludeDirectories);%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-      <ShowIncludes>false</ShowIncludes>
-    </ClCompile>
-    <Link>
-      <LibraryDependencies>opencv_core;opencv_imgproc;opencv_objdetect</LibraryDependencies>
-      <AdditionalLibraryDirectories>%(Link.AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <ShowProgress>false</ShowProgress>
-      <VerboseOutput>false</VerboseOutput>
-      <Trace>false</Trace>
-      <OptimizeforMemory>false</OptimizeforMemory>
-      <SharedLibrarySearchPath>%(Link.SharedLibrarySearchPath)</SharedLibrarySearchPath>
-      <AdditionalDependencies>res/ffind.casc.arm64;$(StlAdditionalDependencies);%(Link.AdditionalDependencies)</AdditionalDependencies>
-    </Link>
-  </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Honey|ARM64'">
     <ClCompile>
       <AdditionalIncludeDirectories>.;../../video/common;/usr/local/include/opencv4;$(StlIncludeDirectories);%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <ShowIncludes>false</ShowIncludes>

@@ -199,7 +199,8 @@ void jhcSwapBase::Update ()
   if (last != 0)
   {
     dt = jms_secs(tupd, last);
-    dps += rmix * ((fabs(dr) / dt) - dps); 
+    if (dt > 0.0)
+      dps += rmix * ((fabs(dr) / dt) - dps); 
   }
 
   // keep track of how many secs robot has not turned

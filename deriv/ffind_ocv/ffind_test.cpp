@@ -21,6 +21,8 @@
 // 
 ///////////////////////////////////////////////////////////////////////////
 
+// NOTE: ix version must be compiled separately for CPU (Rpi) and CUDA (Jet)!
+
 #include <stdio.h>
 #include <string.h>
 
@@ -30,7 +32,7 @@
 #include "Processing/jhcDraw.h"
 #include "Processing/jhcLabel.h"
 
-#include "Face/ffind_ocv.h"
+#include "ffind_ocv.h"
 
 
 ///////////////////////////////////////////////////////////////////////////

@@ -75,7 +75,7 @@ public:
   const jhcFaceVect *LastResult () const {return probe;}
 
   // processing parameter bundles 
-  int Defaults (const char *fname =NULL, int data =1);
+  int Defaults (const char *fname =NULL, int data =0);
   int SaveVals (const char *fname, int data =1);
 
   // main functions

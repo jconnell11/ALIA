@@ -16,9 +16,6 @@
     <Filter Include="Header Files\common video\Data">
       <UniqueIdentifier>{18b312cf-5d36-4a2f-b5f6-4b8fe3a03130}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\common video\Face">
-      <UniqueIdentifier>{e5bb3b4f-258e-4262-94d0-f2b1e452eee7}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Header Files\common video\Interface">
       <UniqueIdentifier>{b6184d02-03c8-44a5-b221-4ac2edee5c4e}</UniqueIdentifier>
     </Filter>
@@ -62,9 +59,6 @@
     </ClCompile>
   </ItemGroup>
   <ItemGroup>
-    <ClInclude Include="..\..\video\common\Face\freco_nkr.h">
-      <Filter>Header Files\common video\Face</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\video\common\Data\jhcBitMacros.h">
       <Filter>Header Files\common video\Data</Filter>
     </ClInclude>
@@ -96,6 +90,9 @@
       <Filter>Header Files\common video</Filter>
     </ClInclude>
     <ClInclude Include="..\..\video\common\Interface\jms_x.h" />
+    <ClInclude Include="freco_nkr.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="res\freco.net.arm64">

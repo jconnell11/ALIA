@@ -149,6 +149,8 @@ public:
   bool TableMask () const {return(surf > 0);}
   int Born () const {return pos.born;}
   void Detection (jhcImg& dup) const {dup.Clone(det);}
+  void Evidence (jhcImg& dup) const  {dup.Clone(obj);}
+  void Blobs (jhcImg& dest) const    {dest.SetSize(map); Scramble(dest, cc);}
 
   // processing parameter bundles 
   int Defaults (const char *fname =NULL);
@@ -193,12 +195,14 @@ public:
   int Flat (int i) const;
   int Component (int i) const;
   double MidDist (int i) const;
-  void CamBox (jhcRoi& box, int i, int ydim =480) const;
-  void CamMid (double& ix, double& iy, int i, int ydim =480) const;
+  int CamBox (jhcRoi& box, int i, int ydim =480) const;
+  int CamMid (double& ix, double& iy, int i, int ydim =480) const;
   void Retain (int i) {pos.NoMiss(i);}
   void RetainAll ();
+  void RetainDist (double d); 
   void KeepShape (int i);
   void OnTable (int i);
+  void Forget (int i) {pos.Clear(i);}
 
   // display helpers
   void SetFront (int view, const jhcMatrix& vpos, const jhcMatrix& vdir,

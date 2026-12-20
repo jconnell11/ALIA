@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 2018-2020 IBM Corporation
-// Copyright 2020-2025 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -50,8 +50,8 @@ private:
   char full[smax][500];
 
   // output arbitration
-  char winner[500];
-  UL32 finish;
+  char winner[500], repeat[500];
+  UL32 emit, finish;
   int imp;
 
 
@@ -86,6 +86,7 @@ private:
   // user literal output
   JCMD_DEF(talk_echo);
   JCMD_DEF(talk_wait);
+  JCMD_DEF(talk_again);
   void q_mark (char *txt) const;
   int build_string (const jhcAliaDesc& desc, int inst);
 

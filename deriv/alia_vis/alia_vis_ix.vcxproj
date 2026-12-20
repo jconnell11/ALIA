@@ -163,6 +163,7 @@
     <ClInclude Include="..\..\robot\common\Body\jhcSwapBody.h" />
     <ClInclude Include="..\..\robot\common\Body\jhcSwapLift.h" />
     <ClInclude Include="..\..\robot\common\Body\jhcSwapNeck.h" />
+    <ClInclude Include="..\..\robot\common\Depth\jhcAreaMap.h" />
     <ClInclude Include="..\..\robot\common\Depth\jhcOverhead3D.h" />
     <ClInclude Include="..\..\robot\common\Depth\jhcSurface3D.h" />
     <ClInclude Include="..\..\robot\common\Environ\jhcLocalOcc.h" />
@@ -187,10 +188,13 @@
     <ClInclude Include="..\..\robot\common\Objects\jhcBumps.h" />
     <ClInclude Include="..\..\robot\common\Objects\jhcPatchProps.h" />
     <ClInclude Include="..\..\robot\common\Objects\jhcSurfObjs.h" />
+    <ClInclude Include="..\..\robot\common\People\dude_trk.h" />
     <ClInclude Include="..\..\robot\common\People\jhcBodyData.h" />
+    <ClInclude Include="..\..\robot\common\People\jhcDudeDLL.h" />
     <ClInclude Include="..\..\robot\common\People\jhcFaceName.h" />
     <ClInclude Include="..\..\robot\common\People\jhcHeadGaze.h" />
     <ClInclude Include="..\..\robot\common\People\jhcParse3D.h" />
+    <ClInclude Include="..\..\robot\common\People\jhcPeople.h" />
     <ClInclude Include="..\..\robot\common\People\jhcSpeaker.h" />
     <ClInclude Include="..\..\robot\common\People\jhcStare3D.h" />
     <ClInclude Include="..\..\robot\common\People\jhcTrack3D.h" />
@@ -313,6 +317,7 @@
     <ClCompile Include="..\..\robot\common\Objects\jhcPatchProps.cpp" />
     <ClCompile Include="..\..\robot\common\Objects\jhcSurfObjs.cpp" />
     <ClCompile Include="..\..\robot\common\People\jhcBodyData.cpp" />
+    <ClCompile Include="..\..\robot\common\People\jhcDudeDLL.cpp" />
     <ClCompile Include="..\..\robot\common\People\jhcFaceName.cpp" />
     <ClCompile Include="..\..\robot\common\People\jhcHeadGaze.cpp" />
     <ClCompile Include="..\..\robot\common\People\jhcParse3D.cpp" />
@@ -364,6 +369,7 @@
     <ClCompile Include="alia_vis.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <Library Include="res\libdude_trk.so" />
     <Library Include="res\libffind_ocv.so" />
     <Library Include="res\libfreco_nkr.so" />
   </ItemGroup>
@@ -402,7 +408,7 @@
     <Link>
       <AdditionalDependencies>-ldl;-lpthread;$(StlAdditionalDependencies);%(Link.AdditionalDependencies)</AdditionalDependencies>
       <AdditionalOptions>-pthread -Wl,-rpath='$ORIGIN' %(AdditionalOptions)</AdditionalOptions>
-      <LibraryDependencies>ffind_ocv;freco_nkr</LibraryDependencies>
+      <LibraryDependencies>ffind_ocv;freco_nkr;dude_trk</LibraryDependencies>
       <AdditionalLibraryDirectories>res;%(Link.AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
     </Link>
   </ItemDefinitionGroup>

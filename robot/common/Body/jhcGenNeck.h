@@ -61,13 +61,14 @@ public:
     {return GazeAt(0.0, 0.0, 0.0, 0.0, 0.0, bid);}
 
   // smooth slide to goal pose
-  virtual int GazeSoft (double pan, double tilt, double rate =1.0, int bid =10, double soft =15.0) =0;
-  virtual int GazeSoft (const jhcMatrix& targ, double lift, double rate =1.0, int bid =10, double soft =15.0) =0;
+  virtual int GazeSoft (double pan, double tilt, double rate =1.0, int bid =10, double soft =7.0) =0;
+  virtual int GazeSoft (const jhcMatrix& targ, double lift, double rate =1.0, int bid =10, double soft =7.0) =0;
 
   // profiled motion progress
   virtual double PanErr (double pan, int abs =1) const =0;
   virtual double TiltErr (double tilt, int abs =1) const =0;
   virtual double GazeErr (double pan, double tilt) const =0;
-  virtual double GazeErr (const jhcMatrix& targ, double lift =0.0, int abs =1) const =0;
+  virtual double GazeErr (const jhcMatrix& targ, double lift =0.0) const =0;
+  virtual double LastCmd () const {return 0.0;}
 
 };

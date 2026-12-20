@@ -359,7 +359,7 @@ int jhcBumps::AnyTouch () const
 
 //= Find and track all objects on the table.
 // assumes all sensors have already been ingested
-// returns number of raw object detections (may not be tracked yet)
+// returns number of rawobject detections (may not be tracked yet)
 
 int jhcBumps::Analyze (int trk)
 {
@@ -437,7 +437,7 @@ void jhcBumps::obj_boxes (jhcBlob *b, int flat)
   n = b->Active();
 
   // collect bounding boxes centers and sizes
-  for (i = 0; i < n; i++)
+  for (i = 1; i < n; i++)
     if (b->GetStatus(i) > 0)
     {
       // determine true object height then apply shrinking (zf)
@@ -454,7 +454,7 @@ void jhcBumps::obj_boxes (jhcBlob *b, int flat)
       // get dimensions in inches, veto if not grabbable or too big 
       wid = xyf * P2I(b->BlobWidth(i));
       len = xyf * P2I(b->BlobLength(i));
-      sz0 = __min(__min(len, wid), ht);
+      sz0 = __min(__min(len, wid), ht);          
       if ((smin > 0.0) && (sz0 < smin))
         continue;
       sz1 = __max(__max(len, wid), ht);
@@ -593,8 +593,7 @@ void jhcBumps::adj_shapes ()
 ///////////////////////////////////////////////////////////////////////////
 
 //= Generate fake detections for tracked objects under presumed arms.
-// assumes nr2 = nr at start
-// overridden by jhcSurfObjs
+// assumes nr2 = nr at start, overridden by jhcSurfObjs (-> nop)
 
 void jhcBumps::occluded ()
 {
@@ -1217,24 +1216,26 @@ double jhcBumps::MidDist (int i) const
 
 //= For specified tracked object find bounding box in color camera image.
 // assumes camera image has height "ydim"
+// returns 1 if within image, 0 if clipped, -1 if not visible
 // NOTE: must call AdjGeometry(cam) before this
 
-void jhcBumps::CamBox (jhcRoi& box, int i, int ydim) const
+int jhcBumps::CamBox (jhcRoi& box, int i, int ydim) const
 {
   double *wlh = shp[i];
 
-  ImgPrism(box, pos.TX(i) + x0 - 0.5 * mw, pos.TY(i) + y0, pos.TZ(i), 
-           wlh[5], wlh[3], wlh[4], wlh[2], ydim / (double) InputH()); 
+  return ImgPrism(box, pos.TX(i) + x0 - 0.5 * mw, pos.TY(i) + y0, pos.TZ(i), 
+                  wlh[5], wlh[3], wlh[4], wlh[2], ydim / (double) InputH()); 
 }
 
 
 //= For specified tracked object find centroid in color camera image.
 // assumes camera image has height "ydim"
+// returns 1 if in view, 0 if out of view, -1 if behnind camera
 // NOTE: must call AdjGeometry(cam) before this
 
-void jhcBumps::CamMid (double& ix, double& iy, int i, int ydim) const
+int jhcBumps::CamMid (double& ix, double& iy, int i, int ydim) const
 {
-  ImgPt(ix, iy, pos.TX(i) + x0 - 0.5 * mw, pos.TY(i) + y0, pos.TZ(i), ydim / (double) InputH()); 
+  return ImgPt(ix, iy, pos.TX(i) + x0 - 0.5 * mw, pos.TY(i) + y0, pos.TZ(i), ydim / (double) InputH()); 
 }
 
 
@@ -1247,6 +1248,19 @@ void jhcBumps::RetainAll ()
   for (i = 0; i < n; i++)
     if (pos.Valid(i) > 0)
       pos.NoMiss(i);
+}
+
+
+//= Keep all etsablished object tracks within given planar distance.
+
+void jhcBumps::RetainDist (double d)
+{
+  int i, n = pos.Limit();
+
+  for (i = 0; i < n; i++)
+    if (pos.Valid(i) > 0)
+      if (pos.RadiusXY(i) <= d)
+        pos.NoMiss(i);
 }
 
 
@@ -1828,7 +1842,8 @@ int jhcBumps::ObjsCam (jhcImg& dest, int view, int trk, int rev, int style)
     for (i = 0; i < nr2; i++)
     {
       xyz = raw[i];
-      ImgPrism(box, xyz[0] + dx, xyz[1] + y0, xyz[2], xyz[8], xyz[6], xyz[7], xyz[5], sc); 
+      if (ImgPrism(box, xyz[0] + dx, xyz[1] + y0, xyz[2], xyz[8], xyz[6], xyz[7], xyz[5], sc) < 0)
+        continue; 
       if (rev > 0)
         box.MirrorRoi(w);
       col = ((i > nr) ? 1 : 2); 
@@ -1840,7 +1855,8 @@ int jhcBumps::ObjsCam (jhcImg& dest, int view, int trk, int rev, int style)
       if ((id = pos.Valid(i)) > 0)
       {
         wlh = shp[i];
-        ImgPrism(box, pos.TX(i) + dx, pos.TY(i) + y0, pos.TZ(i), wlh[5], wlh[3], wlh[4], wlh[2], sc); 
+        if (ImgPrism(box, pos.TX(i) + dx, pos.TY(i) + y0, pos.TZ(i), wlh[5], wlh[3], wlh[4], wlh[2], sc) < 0)
+          continue;
         if (rev > 0)
           box.MirrorRoi(w);
         if (trk > 0)

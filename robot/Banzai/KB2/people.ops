@@ -14,7 +14,7 @@ OP 1 - "If a person becomes very close look at them"
               -fcn-> act-1
         loc-1 -lex-  at
               -loc-> act-1
-              -ref-> dude-1 ]
+              -ref-> agt-1 ]
 
 
 OP 2 - "If a person becomes very close then move backward"

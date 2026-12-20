@@ -95,7 +95,7 @@ BOOL APIENTRY DllMain (HANDLE hModule,
                        DWORD ul_reason_for_call, 
                        LPVOID lpReserved)
 {
-  int mon = 10, yr = 2026, smon = 5, syr = 2026, strict = 0; 
+  int mon = 12, yr = 2026, smon = 7, syr = 2026, strict = 0; 
   char cwd[200];
   char *tail;
 
@@ -133,11 +133,11 @@ BOOL APIENTRY DllMain (HANDLE hModule,
 // dir: base directory for config, language, log, and KB subdirectories
 // rname: robot name (like "Herbie Ganbei") where last name encodes body type
 // prog: name of test program to print on console at beginning
-// dbg: which debugging image to produce (0 = none, 1 = overhead map, 2-17 = various) 
+// show: which debugging image to produce ("map", "objs", "15", "+motion", etc.) 
 // returns 1 if okay, 0 or negative for problem
 // NOTE: robot hardware should be reset before this is called
 
-extern "C" DEXP_V int alia_reset (const char *dir, const char *rname, const char *prog, int dbg)
+extern "C" DEXP_V int alia_reset (const char *dir, const char *rname, const char *prog, const char *show)
 {
   char cfile[80];
   char *end;
@@ -177,7 +177,7 @@ extern "C" DEXP_V int alia_reset (const char *dir, const char *rname, const char
 
   // initialize reasoner state (log file, no console output)
   active = 0;
-  (vc.rwi).probe = dbg;
+  (vc.rwi).Debug(show);
   ok = vc.Reset(dir, rname, 1);
 
   // announce entry on console output
@@ -297,7 +297,7 @@ extern "C" DEXP_V int alia_done (int save)
   // announce finish on console output
   io.Stop();
   printf("\x1b[1;32m");
-  printf("\nClean ALIA exit\n");
+  printf("\nClean ALIA exit - Processed %d frames @ %3.1f fps\n", vc.SenseCnt(), vc.Sensing());
   printf("--------------------------------------------------------\n");
   printf("battery = %d%%", batt);
   if ((batt > 0) && (batt <= 20))

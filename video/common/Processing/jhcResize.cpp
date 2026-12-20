@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 1998-2020 IBM Corporation
-// Copyright 2020-2024 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -2409,6 +2409,131 @@ int jhcResize::Insert (jhcImg& dest, const jhcImg& src, int xoff, int yoff) cons
     s += ssk;
     d += dsk;
   }
+  return 1;
+}
+
+
+//= Copy all non-zero pixels in source to nearest pixel in destination.
+// rotates source by ang (degs) around(xrot yrot) adds in offset (xoff yoff):
+//   dx = rx * cos(ang) - ry * sin(ang) + xoff
+//   dy = rx * sin(ang) + ry * cos(ang) + yoff
+// where rx = sx - xrot and ry = sy - yrot so:
+//   dx = sx * cos(ang) - sy * sin(ang) - [xrot * cos(ang) - yrot * sin(ang)] + xoff
+//   dy = sx * sin(ang) + sy * cos(ang) - [xrot * sin(ang) + yrot * cos(ang)] + yoff
+// often leaves most of pixels in destination unmodified (does not zero them)
+// ignores ROIs on src and dest, can optionally set dest ROI to changed pixels
+// Note: somewhat faster than SampleNZ but may miss some pixels
+
+int jhcResize::InsertNZ (jhcImg& dest, double xoff, double yoff, const jhcImg& src, 
+                         double xrot, double yrot, double ang, int tight) const
+{
+  double dx, dy, rads = D2R * ang, c = cos(rads), s = sin(rads);
+  double dx0 = xoff - (xrot * c - yrot * s) + 0.5, dy0 = yoff - (xrot * s + yrot * c) + 0.5;
+  int dw = dest.XDim(), dh = dest.YDim(), sw = src.XDim(), sh = src.YDim(), ssk = src.Skip();
+  int x, y, ix, iy, x0 = dw, x1 = 0, y0 = dh, y1 = 0;
+  const UC8 *v = src.PxlSrc();
+
+  // sanity check
+  if (!dest.Valid(1) || !src.Valid(1))
+    return Fatal("Bad images to jhcResize::InsertNZ");
+
+  // go through all pixels in SOURCE image
+  for (y = 0; y < sh; y++, v += ssk, dx0 -= s, dy0 += c)
+  {
+    dx = dx0;
+    dy = dy0;
+    for (x = 0; x < sw; x++, v++, dx += c, dy += s)  
+      if (*v > 0)
+      {
+        // make sure source pixel maps to valid location in result
+        ix = (int) dx;
+        if ((ix < 0) || (ix >= dw))
+          continue;
+        iy = (int) dy;
+        if ((iy < 0) || (iy >= dh))
+          continue;
+
+        // copy source pixel 
+        dest.ASet(ix, iy, 0, *v);
+
+        // update alteration limits
+        if (tight <= 0)
+          continue;
+        x0 = __min(ix, x0);
+        x1 = __max(ix, x1);
+        y0 = __min(iy, y0);
+        y1 = __max(iy, y1);
+      }
+  }
+
+  // possibly set ROI to only changed pixels
+  if (tight > 0)
+    dest.SetRoiLims(x0, y0, x1, y1);
+  return 1;
+}
+
+
+//= For each pixel of destination find nearest pixel of source and copy if non-zero.
+// rotates source by ang (degs) around(xrot yrot) adds in offset (xoff yoff):
+//   dx = sx * cos(ang) - sy * sin(ang) + xoff
+//   dy = sx * sin(ang) + sy * cos(ang) + yoff
+// where rx = sx - xrot and  ry = sy - yrot
+// inverting with rotation by -ang:
+//   rx = mx * cos(-ang) - my * sin(-ang)
+//   ry = mx * sin(-ang) + my * cos(-ang) 
+// where mx = dx - xoff and  my = dy - yoff so:
+//   sx = dx * cos(-ang) - dy * sin(-ang) - [xoff * cos(-ang) - yoff * sin(-ang)] + xrot
+//   sy = dx * sin(-ang) + dy * cos(-ang) - [xoff * sin(-ang) + yoff * cos(-ang)] + yrot
+// often leaves most of pixels in destination unmodified (does not zero them)
+// ignores ROIs on src and dest, can optionally set dest ROI to changed pixels
+// Note: similar to InsertNZ but guarantees no valid dest pixel is missed
+
+int jhcResize::SampleNZ (jhcImg& dest, double xoff, double yoff, const jhcImg& src, 
+                         double xrot, double yrot, double ang, int tight) const
+{
+  double sx, sy, rads = -D2R * ang, c = cos(rads), s = sin(rads);
+  double sx0 = xrot - (xoff * c - yoff * s) + 0.5, sy0 = yrot - (xoff * s + yoff * c) + 0.5;
+  int sw = src.XDim(), sh = src.YDim(), dw = dest.XDim(), dh = dest.YDim(), dsk = dest.Skip();
+  int x, y, ix, iy, v, x0 = dw, x1 = 0, y0 = dh, y1 = 0;
+  UC8 *d = dest.PxlDest();
+
+  // sanity check
+  if (!dest.Valid(1) || !src.Valid(1))
+    return Fatal("Bad images to jhcResize::SampleNZ");
+
+  // go through all pixels in DESTINATION image
+  for (y = 0; y < dh; y++, d += dsk, sx0 -= s, sy0 += c)
+  {
+    sx = sx0;
+    sy = sy0;
+    for (x = 0; x < dw; x++, d++, sx += c, sy += s)  
+    {
+      // make sure destination pixel maps to valid location in source
+      ix = (int) sx;
+      if ((ix < 0) || (ix >= sw))
+        continue;
+      iy = (int) sy;
+      if ((iy < 0) || (iy >= sh))
+        continue;
+
+      // possibly copy best source pixel
+      if ((v = src.ARef(ix, iy)) <= 0)
+        continue;
+      *d = (UC8) v;
+
+      // update alteration limits
+      if (tight <= 0)
+        continue;
+      x0 = __min(x, x0);
+      x1 = __max(x, x1);
+      y0 = __min(y, y0);
+      y1 = __max(y, y1);
+    }
+  }
+
+  // possibly set ROI to only changed pixels
+  if (tight > 0)
+    dest.SetRoiLims(x0, y0, x1, y1);
   return 1;
 }
 

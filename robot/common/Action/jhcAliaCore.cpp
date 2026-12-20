@@ -55,7 +55,7 @@ jhcAliaCore::~jhcAliaCore ()
 jhcAliaCore::jhcAliaCore ()
 {
   // global variables
-  ver = 6.00;                // reflected in GUI
+  ver = 6.20;                // reflected in GUI
   gnd = 0;                   // no grounding DLLs yet
 
   // connect up required resources for components
@@ -280,7 +280,7 @@ int jhcAliaCore::Accept (jhcAliaRule *r, jhcAliaOp *p)
 int jhcAliaCore::Speculate (jhcAliaChain *bulk, int spact)
 {
   jhcGraphlet ctx, fact, refs, halt, refs2, used;
-  int i, n, ok;
+  int i, n, ok = -1;
 
   // possibly announce entry
   if (spec <= 0)
@@ -311,13 +311,13 @@ int jhcAliaCore::Speculate (jhcAliaChain *bulk, int spact)
   }
 
   // build thumbnail description of each item (all operators implicitly use self)
-  if (refs.Empty()) 
-  {
-    jprintf(2, spec, "examining self ...\n");
-    ok = gather_props(ctx, atree.Robot(), halt);
-  }
-  else
+  if (!refs.Empty())
     ok = scour_facts(ctx, refs, halt);
+//  else
+//  {
+//    jprintf(2, spec, "examining self ...\n");              // too many!
+//    ok = gather_props(ctx, atree.Robot(), halt);
+//  }
   if (ok <= 0)           
   {
     jprintf(2, spec, "> some items have no description!\n");
@@ -337,9 +337,9 @@ int jhcAliaCore::Speculate (jhcAliaChain *bulk, int spact)
 
   // try building a new rule or operator
   if (spact == JSP_FACT)
-    ok = amem.BuildRule(ctx, fact);    // fact combines NOTEs
+    ok = amem.SpecRule(ctx, fact);     // fact combines NOTEs
   else
-    ok = pmem.BuildSpur(ctx, bulk);    // strip skolem from bulk
+    ok = pmem.SpecSpur(ctx, bulk);     // strip skolem from bulk
   return ok;
 }
 
@@ -924,8 +924,8 @@ int jhcAliaCore::Interpret (const char *input, int gate, int amode)
   wake = gr.NameSaid(sent, amode);     // will trigger on unparsable "robot fizzboom"
 //  if ((gate == 0) && (wake <= 0))                          
 //    return jprintf(1, noisy, " { Ignored input: \"%s\" }\n", input);
-  if ((amode >= 0) && !syllables(sent, 2))         
-    return jprintf(1, noisy, " { Too few syllables in: \"%s\" }\n", input);
+//  if ((amode >= 0) && !syllables(sent, 2))         
+//    return jprintf(1, noisy, " { Too few syllables in: \"%s\" }\n", input);
   nt = gr.Parse(sent, 0);
 
   // try fixing typing errors for unparsable text inputs 

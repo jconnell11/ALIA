@@ -618,6 +618,9 @@
     <ClCompile Include="..\common\Environ\jhcVisMotion.cpp">
       <Filter>Source Files\common robot\Environ</Filter>
     </ClCompile>
+    <ClCompile Include="..\common\People\jhcDudeDLL.cpp">
+      <Filter>Source Files\common robot\People</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="BanzaiDoc.h">
@@ -1141,6 +1144,15 @@
     </ClInclude>
     <ClInclude Include="..\..\audio\common\Language\jhcNetRef.h">
       <Filter>Header Files\common audio\Language</Filter>
+    </ClInclude>
+    <ClInclude Include="..\common\People\dude_trk.h">
+      <Filter>Header Files\common robot\People</Filter>
+    </ClInclude>
+    <ClInclude Include="..\common\People\jhcDudeDLL.h">
+      <Filter>Header Files\common robot\People</Filter>
+    </ClInclude>
+    <ClInclude Include="..\common\Depth\jhcAreaMap.h">
+      <Filter>Header Files\common robot\Depth</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

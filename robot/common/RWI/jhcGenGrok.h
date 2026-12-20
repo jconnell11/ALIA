@@ -24,6 +24,8 @@
 
 #include "jhcGlobal.h"
 
+#include "Interface/jprintf.h"         // common video
+
 #include "Body/jhcGenArm.h"            // common robot
 #include "Body/jhcGenBase.h"
 #include "Body/jhcGenBody.h"

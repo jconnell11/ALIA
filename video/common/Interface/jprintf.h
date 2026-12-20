@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 2012-2019 IBM Corporation
-// Copyright 2020-2025 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -38,7 +38,7 @@ int jprintf_purge (const char *dir, int days =14);
 
 int jprintf (const char *msg, ...);
 int jprintf (int th, int lvl, const char *msg, ...);
-int jprint (const char *txt);
+int jprint (const char *txt, int force =0);
 int jprint_back ();
 
 int jfprintf (FILE *out, const char *msg, ...);

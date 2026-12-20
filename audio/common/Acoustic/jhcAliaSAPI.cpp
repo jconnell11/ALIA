@@ -117,6 +117,9 @@ int jhcAliaSAPI::time_params (const char *fname)
   ps->NextSpecF( &stretch, 3.5, "Attention window (sec)");     // was 2.5 (local)
   ps->NextSpecF( &splag,   0.5, "Post speech delay (sec)");    // was 0.1 (local)
   ps->NextSpecF( &wait,    0.3, "Text out delay (sec)");       // was 0.15
+  ps->Skip();
+  ps->NextSpec4( &p0,      0,   "TTS voice pitch default");
+  ps->NextSpec4( &r0,      0,   "TTS voice rate default");
   ok = ps->LoadDefs(fname);
   ps->RevertAll();
   return ok;
@@ -406,6 +409,7 @@ jtimer_x(22);
   // send commands to body and language output channel (no delay)
   if (tts > 0)
   {
+    prosody(sp.pitch, sp.rate, mood.Quantized());
     sp.Say(bid, output);
     sp.Issue();
   }
@@ -413,6 +417,54 @@ jtimer_x(22);
     sp.Blurt((bid > 0) ? 1 : 0);
 jtimer_x(21);
   return 1;
+}
+
+
+//= Set appropriate voice pitch and rate for current mood (bits).
+// [ surprised angry scared happy : unhappy bored lonely tired ]
+// upper 8 bits mirror lower 8 but are intensifiers ("very")
+
+void jhcAliaSAPI::prosody (int& p, int& r, int bits) const
+{
+  // default neutral
+  p = p0;
+  r = r0;
+
+  // prioritize bits in mood vector
+  if ((bits & 0x80) != 0)             // excited (surprised)
+  {
+    p += 2;
+    r += 2;
+  }
+  else if ((bits & 0x40) != 0)        // angry or annoyed
+  {
+    p += (((bits & 0x4000) != 0) ? -2 : -1);
+    r += 1;
+  }
+  else if ((bits & 0x20) != 0)         // scared or wary
+  {
+    p += (((bits & 0x2000) != 0) ? 4 : 2);
+    r += 1;
+  }
+  else if ((bits & 0x10) != 0)         // happy or pleased
+  {
+    p += (((bits & 0x1000) != 0) ? 3 : 2);
+  }
+  else if ((bits & 0x04) != 0)         // bored or zoned out (tired)
+  {
+    p += (((bits & 0x0400) != 0) ? -2 : -1);
+    r += -1;
+  }
+  else if ((bits & 0x02) != 0)         // sad (lonely) or discontent
+  { 
+    p += (((bits & 0x0200) != 0) ? -2 : -1);
+    r += (((bits & 0x0200) != 0) ? -2 : -1);
+  }
+  else if ((bits & 0x01) != 0)         // tired
+  {
+    p += -1;
+    r += -1;
+  }
 }
 
 
@@ -443,9 +495,9 @@ void jhcAliaSAPI::xfer_input ()
     sent = input;
   }
 
-  // reject spurious motor noise
-  if ((spin >= 1) && (hear == 2) && (syllables(sent) < 2))
-    hear = 0;
+  // reject spurious motor noise (syllables now checked in jhcAliaCore::Interpret)
+//  if ((spin >= 1) && (hear == 2) && (syllables(sent) < 2))     
+//    hear = 0;
   m = ((typing > 0) ? -1 : amode);
   typing = 0;
 

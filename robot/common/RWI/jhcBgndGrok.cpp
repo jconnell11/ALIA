@@ -239,11 +239,11 @@ int jhcBgndGrok::digest_loop ()
       sem_post(&aux2_ask);      
       abstime_wait(&one_sec, 1000);
       if (sem_timedwait(&aux2_done, &one_sec) != 0)
-        jprintf(">>> Secondary thread never stopped in jhcBgndGrok::digest_loop\n");  
+        jprintf(">>> Thread umwelt2 never stopped in jhcBgndGrok::digest_loop\n");  
       if (sem_timedwait(&aux3_done, &one_sec) != 0)
-        jprintf(">>> Tertiary thread never stopped in jhcBgndGrok::digest_loop\n");  
+        jprintf(">>> Thread umwelt3 never stopped in jhcBgndGrok::digest_loop\n");  
       if (sem_timedwait(&aux4_done, &one_sec) != 0)
-        jprintf(">>> Quaternary thread never stopped in jhcBgndGrok::digest_loop\n");  
+        jprintf(">>> Thread umwelt4 never stopped in jhcBgndGrok::digest_loop\n");  
       accept = 1;
       sem_post(&digest_done);
       return 1;   
@@ -266,11 +266,11 @@ jtimer(2, "image analysis (unwelts)");
     abstime_wait(&one_sec, 1000);
     umwelt();
     if (sem_timedwait(&aux2_done, &one_sec) != 0)
-      jprintf(">>> Secondary thread never finished in jhcBgndGrok::digest_loop\n");
+      jprintf(">>> Thread umwelt2 never finished in jhcBgndGrok::digest_loop\n");
     if (sem_timedwait(&aux3_done, &one_sec) != 0)
-      jprintf(">>> Tertiary thread never finished in jhcBgndGrok::digest_loop\n");  
+      jprintf(">>> Thread umwelt3 never finished in jhcBgndGrok::digest_loop\n");  
     if (sem_timedwait(&aux4_done, &one_sec) != 0)
-      jprintf(">>> Quaternary thread never finished in jhcBgndGrok::digest_loop\n");    
+      jprintf(">>> Thread umwelt4 never finished in jhcBgndGrok::digest_loop\n");    
 jtimer_x(2);
 
     // signal that all sensor processing has completed

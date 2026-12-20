@@ -34,10 +34,10 @@
 
 
 //= Various different kinds of speech acts.
-//                0         1         2         3        4        5         6         7
-enum JSP_ACT {JSP_NONE, JSP_FACT, JSP_CMD,  JSP_YNQ, JSP_WHQ, JSP_EXQ,  JSP_FIND, JSP_REV,
-              JSP_RULE, JSP_OP,   JSP_HAIL, JSP_HI,  JSP_BYE, JSP_WORD, JSP_ERR,  JSP_MAX};
-//                8         9        10        11       12       13        14        15
+//                0         1         2         3        4        5        6         7
+enum JSP_ACT {JSP_NONE, JSP_FACT, JSP_CMD,  JSP_YNQ, JSP_WHQ, JSP_EXQ, JSP_FIND, JSP_REV,
+              JSP_RULE, JSP_OP,   JSP_HAIL, JSP_HI,  JSP_BYE, JSP_RPT, JSP_WORD, JSP_ERR,  JSP_MAX};
+//                8         9        10        11       12       13       14        15        16
 
 
 ///////////////////////////////////////////////////////////////////////////

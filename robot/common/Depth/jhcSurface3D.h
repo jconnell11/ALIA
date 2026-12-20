@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 2012-2020 IBM Corporation
-// Copyright 2020-2025 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -82,6 +82,7 @@ public:
   int YDim () const  {return ih;}
   int XDim2 () const {return hw;}
   int YDim2 () const {return hh;}
+  double Focal () const {return kf;}
   const jhcMatrix& S2P () const {return s2p;}
   const jhcMatrix& P2V () const {return p2v;}
 
@@ -120,7 +121,7 @@ public:
   int FloorMap (jhcImg& dest, const jhcImg& d16, int clr =1) 
     {return FloorMap(dest, d16, clr, p0, t0, r0, cx, cy, cz, padj, tadj, radj);}    
   int FloorMap2 (jhcImg& dest, const jhcImg& d16, int clr =1, int n =1) 
-    {return FloorMap2(dest, d16, clr, p0, t0, r0, cx, cy, cz, n, padj, tadj, radj);}    
+    {return FloorMap2(dest, d16, clr, p0, t0, r0, cx, cy, cz, n, padj, tadj, radj);}  
   int FloorFwd0 (jhcImg& dest, const jhcImg& d16, double tilt, double roll, double ht)
     {return FloorMap0(dest, d16, 1, 0.0, tilt, roll, 0.0, 0.0, ht, padj, tadj, radj);}
   int FloorFwd (jhcImg& dest, const jhcImg& d16, double tilt, double roll, double ht)

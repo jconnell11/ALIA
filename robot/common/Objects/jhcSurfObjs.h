@@ -150,7 +150,7 @@ public:
   void ViewPels (int& ix, int& iy, double wx, double wy) const;
   double ViewAngle (double wdir) const;
   double ViewOrient (double wdir) const;
-  void CamPels (int& ix, int &iy, const jhcMatrix& wpt, int ydim =480) const;
+  int CamPels (int& ix, int &iy, const jhcMatrix& wpt, int ydim =480) const;
 
   // debugging graphics
   int AttnCam (jhcImg& dest, int pick =2, int known =3, int all =5, int view =0);
@@ -178,7 +178,7 @@ private:
 
   // raw object filtering
   int rem_clipped (jhcBlob& b, int hbd, int vbd);
-  void rng_box (jhcRoi& box, const jhcBlob& b, int i) const;
+  int rng_box (jhcRoi& box, const jhcBlob& b, int i) const;
 
   // object properties
   void obj_slice (jhcImg& dest, int lab, double up) const;

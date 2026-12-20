@@ -315,7 +315,7 @@ void jhcSurfObjs::AdjNeck (const jhcMatrix& loc, const jhcMatrix& dir)
 
 int jhcSurfObjs::FindObjects (const jhcImg& col, const jhcImg& d16, const jhcImg *mask)
 {
-  double dz, yhit, rhit, sz = cz[0], tilt = t0[0];         // from SetCam
+  double dz, rhit, yhit = sfar, sz = cz[0], tilt = t0[0];      // from SetCam
   int nr;
 
   // remember input range image size
@@ -329,7 +329,8 @@ int jhcSurfObjs::FindObjects (const jhcImg& col, const jhcImg& d16, const jhcImg
 
   // find radial distance and width of beam at table
   dz = ztab - sz;
-  yhit = dz / tan(D2R * tilt);             // center ray planar distance
+  if (tilt < 0.0)
+    yhit = dz / tan(D2R * tilt);           // center ray planar distance
   yhit = __max(0.0, __min(yhit, sfar));
   rhit = sqrt(dz * dz + yhit * yhit);      // center ray 3D hypotenuse
 
@@ -506,11 +507,15 @@ double jhcSurfObjs::find_hmax (int i, const jhcRoi *area)
 
 int jhcSurfObjs::tall_objs ()
 {
-  int dev = ROUND(50.0 * htol / hobj);
+  int dev = ROUND(50.0 * htol / hobj), gap = 10;   // set gap to sc value?
 
 jtimer(12, "tall_objs");
   // find deviations from best plane fit (uses srng)
-  PlaneDev(det, map, 2.0 * hobj);               
+  // does not use Interpolate(sm, pmin) unlike jhcBumps
+  // instead thickens front face shells with StreakUp
+  StreakUp(det, map, gap);
+  NZBoxAvg(det, det, 3);               
+  PlaneDev(det, det, 2.0 * hobj);     
 
   // group protrusions (table = 128, hobj = 128 + 50)
   RampOver(obj, det, 178 - dev, 178 + dev);
@@ -530,7 +535,7 @@ jtimer(12, "tall_objs");
 
   // suppress components extending beyond table or depth cone
   // also ignore detections from other invalid regions
-  blob.PoisonOver(cc, top, -50);
+  blob.PoisonOver(cc, top, -50);       // surrounded by table
   if (kill != NULL)
     blob.PoisonOver(cc, *kill);
 jtimer_x(12);
@@ -610,9 +615,9 @@ int jhcSurfObjs::rem_clipped (jhcBlob& b, int hbd, int vbd)
   for (i = 1; i < n; i++)
     if (b.GetStatus(i) > 0) 
     {
-      rng_box(item, b, i);
-      if (region.RoiContains(item))
-        continue;
+      if (rng_box(item, b, i) > 0)
+        if (region.RoiContains(item))
+          continue;
       b.SetStatus(i, -1);              // -1 for graphics
       cnt++;
     }
@@ -621,14 +626,15 @@ int jhcSurfObjs::rem_clipped (jhcBlob& b, int hbd, int vbd)
 
 
 //= Determine approximately where in input range image a detected object comes from.
+// returns 1 if totally in image, 0 if clipped, -1 if not visible
 // Note: need to first call MapToRng() or SetColorGeom(-1) to set up p2v matrix properly
 
-void jhcSurfObjs::rng_box (jhcRoi &box, const jhcBlob& b, int i) const
+int jhcSurfObjs::rng_box (jhcRoi &box, const jhcBlob& b, int i) const
 {
   double wx = P2I(b.BoxAvgX(i)) - 0.5 * mw, wy = P2I(b.BoxAvgY(i)); 
   double ht = b.BlobValue(i), wz = 0.5 * ht + ztab;
 
-  ImgCube(box, wx, wy, wz, xyf * P2I(b.BoxW(i)), xyf * P2I(b.BoxH(i)), ht);
+  return ImgCube(box, wx, wy, wz, xyf * P2I(b.BoxW(i)), xyf * P2I(b.BoxH(i)), ht);
 }
 
 
@@ -718,7 +724,8 @@ bool jhcSurfObjs::Interest (jhcMatrix& xyz, int iw, int ih) const
     if ((i != htrk) && (pos.Valid(i) > 0))
     {
       // get center of bounding box in color image
-      CamMid(dx, dy, i);             
+      if (CamMid(dx, dy, i) < 0)
+        continue;            
 
       // get offset from center of image
       dx -= hw;
@@ -838,7 +845,7 @@ int jhcSurfObjs::Spectralize (const jhcImg& col, const jhcImg& d16, int i, int c
   wx = pos.TX(i) + MDX();  
   wy = pos.TY(i) + MY0();
   wz = pos.TZ(i) + 0.5 * (ht - wlh[2]);    // for original height
-  if (ImgPrism(cmsk, wx, wy, wz, ang, len, wid, ht) <= 0)
+  if (ImgPrism(cmsk, wx, wy, wz, ang, len, wid, ht) < 0)
     return -1;
   cmsk.PadRoi(side, bot, side, top);
   rbox.CopyRoi(cmsk);                      // for debugging
@@ -1011,15 +1018,18 @@ double jhcSurfObjs::ViewOrient (double wdir) const
 
 
 //= Convert real-world location (inches) to integer pixel location in COLOR image.
+// returns 1 if in image, 0 if out of bounds, -1 if behind camera
 
-void jhcSurfObjs::CamPels (int& ix, int &iy, const jhcMatrix& wpt, int ydim) const
+int jhcSurfObjs::CamPels (int& ix, int &iy, const jhcMatrix& wpt, int ydim) const
 {
   double mx, my, fx, fy, isc = (double) ydim / (double) InputH();
+  int rc;
 
   ViewXY(mx, my, wpt.X(), wpt.Y());
-  ImgPt(fx, fy, mx + x0 - 0.5 * mw, my + y0, wpt.Z(), isc);
+  rc = ImgPt(fx, fy, mx + x0 - 0.5 * mw, my + y0, wpt.Z(), isc);
   ix = ROUND(fx);
   iy = ROUND(fy);
+  return rc;
 }
 
 
@@ -1071,7 +1081,8 @@ void jhcSurfObjs::attn_obj (jhcImg& dest, int i, int t, int col)
 {
   jhcRoi box;
 
-  CamBox(box, i, dest.YDim());
+  if (CamBox(box, i, dest.YDim()) < 0)
+    return;
   RectEmpty(dest, box, t, -col);
   if (pos.tag[i][0] != '\0') 
     LabelBox(dest, box, pos.tag[i], -16, -col);
@@ -1091,7 +1102,8 @@ int jhcSurfObjs::MarkCam (jhcImg& dest, const jhcMatrix& wpt, int col, int view)
 
   // find projection of point from robot-centric coordinates
   ViewXY(mx, my, wpt.X(), wpt.Y());
-  ImgPt(ix, iy, mx + x0 - 0.5 * mw, my + y0, wpt.Z(), ISC(dest));
+  if (ImgPt(ix, iy, mx + x0 - 0.5 * mw, my + y0, wpt.Z(), ISC(dest)) <= 0)
+    return 0;
   XMark(dest, ix, iy, 17, 3, -col);
   return 1;
 }
@@ -1115,9 +1127,7 @@ int jhcSurfObjs::RngClip (jhcImg& dest)
   MapToRng();
   for (i = 1; i < n; i++)
     if ((st = blob.GetStatus(i)) != 0) 
-    {
-      rng_box(box, blob, i);
-      RectEmpty(dest, box, 1, ((st > 0) ? -2 : -1));
-    }
-  return 1;  
+      if (rng_box(box, blob, i) >= 0)
+        RectEmpty(dest, box, 1, ((st > 0) ? -2 : -1));
+    return 1;  
 }

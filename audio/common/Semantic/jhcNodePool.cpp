@@ -189,7 +189,7 @@ void jhcNodePool::PurgeAll ()
     {
       n0 = n;
       n = n->NodeTail();
-      delete n0;
+      delete n0;             // needs "friend" permission
       xdel++;
     }
   }
@@ -474,7 +474,7 @@ jhcNetNode *jhcNodePool::create_node (const char *kind, int id, int chk, int omi
     }
 
   // make a new one, set basic type, and build nick name
-  n2 = new jhcNetNode(id, this);
+  n2 = new jhcNetNode(id, this);       // needs "friend" permission
   label = __max(label, abs(id));
   n2->SetKind(((kind != NULL) ? kind : "unk"), sep0);
 
@@ -487,7 +487,7 @@ jhcNetNode *jhcNodePool::create_node (const char *kind, int id, int chk, int omi
     acc->AddItem(n2);
   n2->Reveal(vis0);                    // can default to invisible
   n2->ltm = ltm0;                      // whether LTM-dependent
-  n2->mru = ver;
+  n2->mru = ver;                       // needs "friend" permission
   xadd++;
   return n2;
 }
@@ -797,7 +797,7 @@ int jhcNodePool::RemNode (jhcNetNode *n)
     return 0;
   bin = ((nbins <= 1) ? 0 : n->Code());
   found = rem_from_list(bin, n);
-  delete n;
+  delete n;                            // needs "friend" permission
   if (found <= 0)
     return 0;
   xdel++;
@@ -983,6 +983,37 @@ void jhcNodePool::MarkUsed (const jhcGraphlet *g)
   n = g->NumItems();
   for (i = 0; i < n; i++)
     (g->Item(i))->SetUsed(ver);
+}
+
+
+//= Transfer all predicates from source node to destination node.
+// Note: src will likelyy be garbage collected on next cycle
+
+void jhcNodePool::XferProps (jhcNetNode *dest, jhcNetNode *src)
+{
+  jhcNetNode *p, *a;
+  int i, j, na, np;
+
+  // sanity check 
+  if ((dest == NULL) || (src == NULL))
+    return;
+  jprintf("   .. transfer all %s properties to %s\n", src->Nick(), dest->Nick());
+
+  // look through all properties of source
+  np = src->NumProps();
+  for (i = 0; i < np; i++)
+  {
+    p = src->Prop(i);  
+    na = p->NumArgs();
+    for (j = 0; j < na; j++)
+    {
+      // alter argument link if points to source
+      a = p->Arg(j);
+      if (a == src)
+        p->args[j] = dest;             // needs "friend" permission
+    }
+  }
+  src->np = 0;                         // needs "friend" permission
 }
 
 

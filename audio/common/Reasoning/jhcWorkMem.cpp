@@ -174,7 +174,7 @@ void jhcWorkMem::NameNode (jhcNetNode *n, const char *name, int neg)
   // assert name facts (add "not Jon C" but skip "not Jon")
   AddProp(n, "name", name, neg, -1.0, 1);
   if ((*first != '\0') && (neg <= 0))
-    AddProp(n, "name", first, 0, -1.0, 1);
+    AddProp(n, "name", first, 0, -1.0, 1);      
 }
 
 
@@ -747,12 +747,12 @@ int jhcWorkMem::ann_link (const jhcNetNode *obj, const jhcNetNode *former, int k
     return 1;
   if (former != NULL)
   {
-    jprintf("  .. unlinking visual %s from node %s %s\n", item[kind], former->Nick(), ((former == user) ? "(user)" : ""));
+    jprintf("   .. unlinking <visual %s> from node %s %s\n", item[kind], former->Nick(), ((former == user) ? "(user)" : ""));
     if (obj != NULL)
-      jprintf("  .. re-linking visual %s as node %s %s\n", item[kind], obj->Nick(), ((obj == user) ? "(user)" : ""));
+      jprintf("   .. re-linking <visual %s> as node %s %s\n", item[kind], obj->Nick(), ((obj == user) ? "(user)" : ""));
   }
   else if (obj != NULL)
-    jprintf("  .. linking visual %s to node %s %s\n", item[kind], obj->Nick(), ((obj == user) ? "(user)" : ""));
+    jprintf("   .. linking <visual %s> to node %s %s\n", item[kind], obj->Nick(), ((obj == user) ? "(user)" : ""));
   return 1;
 }
 

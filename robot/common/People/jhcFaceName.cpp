@@ -23,8 +23,6 @@
 
 #include <string.h>
 
-#include "Interface/jhcMessage.h"
-
 #include "People/jhcFaceName.h"
 
 
@@ -74,33 +72,27 @@ int jhcFaceName::name_params (const char *fname)
 ///////////////////////////////////////////////////////////////////////////
 
 //= Read all relevant defaults variable values from a file.
-// loads depth-based person finder/track also if local <= 0
 
-int jhcFaceName::Defaults (const char *fname, int local)
+int jhcFaceName::Defaults (const char *fname)
 {
   int ok = 1;
 
   ok &= name_params(fname);
   ok &= fr.Defaults(fname);
   ok &= jhcHeadGaze::Defaults(fname);
-  if ((local <= 0) && (s3 != NULL))
-    ok &= s3->Defaults(fname);
   return ok;
 }
 
 
 //= Write current processing variable values to a file.
-// saves depth-based person finder/track also if local <= 0
 
-int jhcFaceName::SaveVals (const char *fname, int local)
+int jhcFaceName::SaveVals (const char *fname)
 {
   int ok = 1;
 
   ok &= nps.SaveVals(fname);
   ok &= fr.SaveVals(fname);
   ok &= jhcHeadGaze::SaveVals(fname);
-  if ((local <= 0) && (s3 != NULL))
-    ok &= s3->SaveVals(fname);
   return ok;
 }
 
@@ -134,44 +126,36 @@ void jhcFaceName::Reset (int local)
   fr.Reset();
 
   // possibly reset person finder/tracker
-  if ((local <= 0) && (s3 != NULL))
-    s3->Reset();
+  if (local <= 0)
+    jhcStare3D::Reset();
 }
 
 
-//= Change the position and orientation (p, t, r) of the single sensor.
+//= Change the position and orientation (p, t, r) of the single depth sensor.
+// Note: legacy function for older code projects
 
-void jhcFaceName::SetCam (const jhcMatrix& pos, const jhcMatrix& dir, int full)
+void jhcFaceName::SetPose (const jhcMatrix& pos, const jhcMatrix& dir, int full)
 {
-  if (s3 == NULL)
-    return;
   if (full <= 0)
   {
-    s3->SetCam(0, 0.0, 0.0, pos.Z(), 90.0, dir.T(), dir.R());  // points along y for detection
-    s3->ScanEmbed(dir.P() - 90.0, pos.X(), pos.Y());           // to restore world coordinates
+    SetCam(0, 0.0, 0.0, pos.Z(), 90.0, dir.T(), dir.R());  // points along y for detection
+    ScanEmbed(dir.P() - 90.0, pos.X(), pos.Y());           // to restore world coordinates
   }
   else
   {
-    s3->SetCam(0, pos, dir);
-    s3->ScanEmbed();
+    SetCam(0, pos, dir);
+    ScanEmbed();
   }
 }
 
 
 //= Do all visual processing necessary for a single sensor system.
-// assumes camera 0 is up to date, or SetCam has been called
-// also assumes attention point is up to date or set with 
+// assumes DudePose() called and overhead map is ready via MapBuild()
 
-int jhcFaceName::Analyze (const jhcImg& col, const jhcImg& d16)
+int jhcFaceName::DudeAnalyze (const jhcImg& col, const jhcImg& d16)
 {
-  // sanity check
-  if (s3 == NULL)
-    return Fatal("Unbound person detector in jhcFaceName::Analyze");
-
-  // find people from depth image
-  s3->rasa = 1;
-  s3->Ingest(d16);
-  s3->Analyze();
+  // find people from depth image (assumes "map" already built)
+  jhcStare3D::Analyze();
 
   // look for faces associated with heads
   ScanRGB(col, d16);
@@ -189,17 +173,18 @@ int jhcFaceName::Analyze (const jhcImg& col, const jhcImg& d16)
 // updates info in jhcBodyData structure associated with relevant track
 // more useful than Analyze in situations where multiple sensors are being fused
 // assumes "fr" (jhcFRecoDLL) has had its database loaded already
-// NOTE: must first run s3->Ingest and s3->Analyze then ScanRGB and DoneRGB
+// NOTE: must first run Ingest() and Analyze() then ScanRGB() and DoneRGB()
 
 int jhcFaceName::FindNames (int trk)
 {
-  int i, n = s3->PersonLim(trk);
+  int i, n = PersonLim(trk);
 
   // clear local member data on any new head tracks 
   n = __min(n, pmax);
   for (i = 0; i < n; i++)
-   if (!s3->PersonOK(i, trk))
+   if (!PersonOK(i, trk))              // tracks that are no longer good (changed 2026)
     {
+      name[i][0] = '\0';        
       pend[i][0] = '\0';        
       pcnt[i] = 0;      
       ucnt[i] = 0;   
@@ -242,13 +227,14 @@ int jhcFaceName::update_name (int trk)
   else
     pcnt[focus] = 1;
 
-  // possibly promote pending name to confident name (if none yet)
+  // possibly promote pending name to confident name (if none yet or "dude-28")
   strcpy_s(pend[focus], who);
-  if ((pcnt[focus] >= idth) && (name[focus][0] == '\0'))
+  if ((pcnt[focus] >= idth) && 
+      ((name[focus][0] == '\0') || (strchr(name[focus], '-') != NULL)))
   {
     spot = focus;
     strcpy_s(name[focus], who);
-    p = s3->RefPerson(focus, trk);     // copy to track if no tag yet
+    p = RefPerson(focus, trk);         // copy to track if no tag yet
     if ((p->tag)[0] == '\0')
       strcpy_s(p->tag, who);                       
   }
@@ -280,12 +266,12 @@ int jhcFaceName::update_name (int trk)
 
 int jhcFaceName::query_track (int trk) 
 {
-  int i, n = s3->PersonLim(trk), best = 0, win = -1;
+  int i, n = PersonLim(trk), best = 0, win = -1;
 
   // look for biggest un-named frontal head
   n = __min(n, pmax);
   for (i = 0; i < n; i++)
-    if (s3->PersonOK(i, trk) && !s3->Named(i, trk) && Frontal(i))
+    if (PersonOK(i, trk) && !Named(i, trk) && Frontal(i))
       if (GetSize(i) > best)
       {
         win = i;
@@ -295,7 +281,7 @@ int jhcFaceName::query_track (int trk)
   // otherwise look for frontal head with lowest pcnt
   if (win < 0)
     for (i = 0; i < n; i++)
-      if (s3->PersonOK(i, trk) && Frontal(i))
+      if (PersonOK(i, trk) && Frontal(i))
         if ((win < 0) || (pcnt[i] < best))
         {
           win = i;
@@ -306,7 +292,7 @@ int jhcFaceName::query_track (int trk)
 
 
 ///////////////////////////////////////////////////////////////////////////
-//                          Person Information                           //
+//                             Eye Contact                               //
 ///////////////////////////////////////////////////////////////////////////
 
 //= Preferred gaze is toward person closest to center of color image.
@@ -318,17 +304,18 @@ bool jhcFaceName::Interest (jhcMatrix& xyz, int iw, int ih)
   jhcMatrix rel(4);
   jhcRoi box;
   double dx, dy, d2, best, hoff = 0.4 * iw, voff = 0.4 * ih;
-  int i, hw = iw >> 1, hh = ih >> 1, n = s3->PersonLim(), win = -1;
+  int i, hw = iw >> 1, hh = ih >> 1, n = PersonLim(), win = -1;
 
   // find valid people which are currently detected
-  s3->SetColorGeom();
+  SetColorGeom();
   for (i = 0; i < n; i++)
-    if (s3->PersonOK(i))
+    if (PersonOK(i))
       if (FaceCnt(i) > 0)
       {
         // get center of bounding box in color image
-        s3->BeamCoords(rel, *(s3->GetPerson(i)));
-        s3->ImgCylinder(box, rel, 8.0, 8.0);
+        BeamCoords(rel, *GetPerson(i));
+        if (ImgCylinder(box, rel, 8.0, 8.0) < 0)
+          continue;
 
         // get offset from center of image
         dx = box.RoiMidX() - hw;
@@ -347,7 +334,73 @@ bool jhcFaceName::Interest (jhcMatrix& xyz, int iw, int ih)
   // load up 3D postion if something adequate was found
   if (win < 0)
     return false;
-  xyz.Copy(*(s3->GetPerson(win)));
+  xyz.Copy(*GetPerson(win));
   return true;
 }
+
+
+///////////////////////////////////////////////////////////////////////////
+//                          Debugging Graphics                           //
+///////////////////////////////////////////////////////////////////////////
+
+//= Show labelled boxes around person heads in frontal (color image) view.
+// color: magenta = tracked, cyan = detected, yellow = newest staring, green = speaker
+// each head labelled with person first name (if known) else with unique ID
+
+void jhcFaceName::DudeView (jhcImg& dest, int talk) 
+{
+  int t, hc, nt = PersonLim(), gz = GazeNew();
+
+  for (t = 0; t < nt; t++)
+//    if (PersonState(t) > 0)          // cf. old jhcSocial wmem_heads + link_track
+    {
+      if (PersonID(t) == talk) 
+        hc = 2;                        // green   = speaker
+      else if (t == gz)
+        hc = 3;                        // yellow  = newest direct gaze
+      else if (FaceCnt(t) > 0)
+        hc = 5;                        // magenta = only if face seen
+      else 
+        continue;
+      PersonCam(dest, t, 0, 1, 0, hc);
+    }
+  FacesCam(dest);                      // cyan    = faces
+}
+
+
+//= Show labelled boxes around person heads in overhead map view.
+// each head labelled with person first name (if known) else with unique ID
+// Note: ignores "ohd" and assumes computed by self in base class
+
+void jhcFaceName::DudeMap (jhcImg& dest, const jhcAreaMap *ohd, int talk) 
+{
+  dest.Clone(map);
+  AllHeads(dest);                      // magenta = most
+  ShowID(dest, talk);                  // cyan    = speaker
+}
+
+
+//= Show overhead map of heads and gaze directions.
+// Note: ignores "ohd" and assumes computed by self in base class
+
+void jhcFaceName::GazeMap (jhcImg& dest, const jhcAreaMap *ohd) 
+{
+  dest.Clone(map);
+  CamLoc(dest, 0);
+  AllHeads(dest);
+  AllGaze(dest);
+}
+
+
+//= Show person head and shoulders in overhead map view.
+// Note: ignores "ohd" and assumes computed by self in base class
+
+void jhcFaceName::OmegaMap (jhcImg& dest, const jhcAreaMap *ohd) 
+{
+  dbg = 1;
+  dest.SetSize(map);
+  HeadLevels(dest);
+  ShowHeads(dest, dude, NumPotential(), 0, 8.0, -7);
+}
+
 

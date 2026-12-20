@@ -103,7 +103,7 @@ jhcManipulate::jhcManipulate ()
   // processing parameters
   Defaults();
   gok = 20;                  // 0 = no ghost, else cycles to wait (80Hz)
-  dbg = 1;
+  dbg = 2;
 }
 
 
@@ -122,9 +122,12 @@ int jhcManipulate::grip_params (const char *fname)
   ps->NextSpecF( &knob,   0.8, "Slice off for grab (in)");  
   ps->NextSpecF( &mesa,   0.3, "Slice off for deposit (in)");  
   ps->NextSpecF( &choke,  3.0, "Max object size (in)");  
-  ps->NextSpecF( &ecc0,   1.3, "Round eccentriciy");           // was 1.2
-  ps->NextSpecF( &down,   0.2, "Grab down from top (in)");     // was 1, 0.5, 0.3, then 0
-  ps->NextSpecF( &gulp,   0.6, "Center into gripper (in)");    // was 0
+  ps->NextSpecF( &ecc0,   1.3, "Round eccentriciy");             // was 1.2
+  ps->NextSpecF( &down,   0.2, "Grab down from top (in)");       // was 1, 0.5, 0.3, then 0
+  ps->NextSpecF( &gulp,   0.6, "Center into gripper (in)");      // was 0
+ 
+  ps->NextSpec4( &plow,   0,   "Ignore via point for grab");     // Baijiu = 1
+  ps->NextSpec4( &look,   1,   "Must detect obj after jockey");  // Baijiu = 0
   ok = ps->LoadDefs(fname);
   ps->RevertAll();
   return ok;
@@ -144,7 +147,7 @@ int jhcManipulate::tip_params (const char *fname)
   ps->NextSpecF( &otip,  -30.0, "Overhead grip tilt (deg)");    // -60 for Ganbei
   ps->NextSpecF( &oht,     1.5, "Height for overhead (in)");    
   ps->NextSpecF( &olen,    2.5, "Length for overhead (in)");    
-  ps->NextSpecF( &hys,     0.2, "Flip hysteresis (in)");    
+  ps->NextSpecF( &hys,     0.2, "Flip hysteresis (in)");   
   ok = ps->LoadDefs(fname);
   ps->RevertAll();
   return ok;
@@ -447,6 +450,7 @@ void jhcManipulate::update_held ()
 
 
 //= If destination for object is just "down" make sure it moves with base.
+// NOTE: this is the ONLY position that is NOT derived from a tracked object
 
 void jhcManipulate::shift_down ()
 {
@@ -670,7 +674,6 @@ int jhcManipulate::man_trans0 (const jhcAliaDesc& desc, int i)
     return -1;
   if (cmode[i] < 0)
     return -1;
-
   if ((cmode[i] == ON) && (cspot[i]->Val("ref") == cobj[i]))
     return -1;
 
@@ -706,11 +709,11 @@ int jhcManipulate::man_trans (const jhcAliaDesc& desc, int i)
   init_vals(i, 1);
 
   // make sure target and reference object(s) are still present
-  // set citem[] to held object track, cref[] to deposit object track
+  // set cref[] and cref2[] to deposit object track
   if (cst[i] <= 3)
   {
-    if ((citem[i] = sobj->ObjTrack(rpt->VisID(cobj[i], 0))) < 0)
-      return err_gone(cobj[i]);
+//    if ((citem[i] = sobj->ObjTrack(rpt->VisID(cobj[i], 0))) < 0)
+//      return err_gone(cobj[i]);
     if (ref_tracks(cref[i], cref2[i], cmode[i], cspot[i]) < 0)   
       return -1;                       // invokes err_gone() also
   }
@@ -864,20 +867,20 @@ int jhcManipulate::assess_obj ()
   double da, mix = 0.1, gtol = 5.0;
   int rc, tries = 5;
 
-  // announce entry and zero failed dectection count
+  // announce entry and zero failed detection count
   if (cst2[inst] == 0)
   {
     jprintf(1, dbg, "|- Manipulate %d: assess grab %s\n", bid, cobj[inst]->Nick());
     cst2[inst] = 1;
-    caux[inst] = arm->Width();         // remember finger separation
-    ct0[inst] = 0;                     // gaze timeout (chk_stuck)
-    ccnt[inst] = 0;                    // missed detections
+    caux[inst] = arm->Width();                   // remember finger separation
+    ct0[inst] = 0;                               // gaze timeout (chk_stuck)
+    ccnt[inst] = 0;                              // missed detections
     if (ccnt2[inst] <= 0)
       sobj->World(cpos[inst], citem[inst]);      // general vicinity   
   } 
 
   // extra command info
-  wid = caux[inst];                    // keep gripper the same
+  wid = ((plow > 0) ? arm->wmax : caux[inst]);   // keep gripper the same
 
   // look at target grasp point (or object to be picked up) 
   da = neck->GazeErr(cpos[inst], lift->Height());
@@ -885,7 +888,8 @@ int jhcManipulate::assess_obj ()
   {
     if (chk_stuck(mix * da, 1.0) <= 0)
       return 0;
-    jprintf(2, dbg, "    stuck: gaze = %3.1f\n", da);  
+    jprintf(2, dbg, "|- Manipulate %d: assess grab %s - gaze %3.1f = STUCK!\n", 
+            bid, cobj[inst]->Nick(), da);  
   }
 
   // make sure object is actively detected 
@@ -896,10 +900,12 @@ int jhcManipulate::assess_obj ()
     if (update_src(camt[inst], cpos[inst], cdir[inst], cvia[inst]) <= 0)
       if (ccnt2[inst] <= 0)                      // must find originally
         return -1;
+    if (plow > 0)
+      caux[inst] = camt[inst];                   // open gripper wide right now
     return 1;
   }   
   if ((rc < 0) && (ccnt[inst]++ >= tries))       // can wait several cycles
-    return -1;                                   // required
+    return((look > 0) ? -1 : 1);                 // usually required
   return 0;
 }
 
@@ -913,10 +919,15 @@ int jhcManipulate::assess_obj ()
 
 int jhcManipulate::jockey (int dest)
 {
-  double err, ex = cpos[inst].X(), ey = cpos[inst].Y(), ez = cpos[inst].Z();
+  double err, ex, ey, ez;
   int fix, flail = 8;
 
-printf("jockey (%3.1f %3.1f %3.1f)\n", ex, ey, ez);
+  // possibly track moving object while driving to center it in workspace
+  if (src_visible())
+    update_src(camt[inst], cpos[inst], cdir[inst], cvia[inst]);
+  ex = cpos[inst].X();
+  ey = cpos[inst].Y();
+  ez = cpos[inst].Z();
 
   // announce entry
   if (cst2[inst] == 0)
@@ -959,6 +970,10 @@ int jhcManipulate::goto_via (int pt)
 { 
   double err, dp, da, dw;
 
+  // special skip for low DOF arms
+  if (plow > 0)
+    return 1;
+
   // possibly print entry message 
   if (cst2[inst] == 0)
   {
@@ -970,10 +985,6 @@ int jhcManipulate::goto_via (int pt)
   // possibly track moving object while reaching for it
   if (src_visible() > 0)
     update_src(camt[inst], cpos[inst], cdir[inst], cvia[inst]);
-
-char txt[40], txt2[40];
-const jhcMatrix *pos = arm->Position();
-printf("via: %s -> %s\n", pos->ListVec3(txt), cvia[inst].ListVec3(txt2));
 
   // extra command parameters
   wid = ((pt > 0) ? 0.0 : fabs(camt[inst]));     // open to object size plus some
@@ -989,7 +1000,8 @@ printf("via: %s -> %s\n", pos->ListVec3(txt), cvia[inst].ListVec3(txt2));
     // fail if not making progress unless in right ballpark (hope for best)
     if (chk_stuck(err + dw, 1.0) <= 0)
       return 0;
-    jprintf(2, dbg, "    stuck: perr = %s, derr = %s, werr = %3.1f\n", perr.ListVec3(txt), derr.ListVec3(txt2), dw);
+    jprintf(2, dbg, "|- Manipulate %d: approach %s - perr %s, derr %s, werr %3.1f = STUCK!\n", 
+            bid, cobj[inst]->Nick(), perr.ListVec3(txt), derr.ListVec3(txt2), dw);
     if (arm->PosOffset3D(cvia[inst], 0.0) > cont)
       return err_reach(cobj[inst]);
   }
@@ -998,7 +1010,8 @@ printf("via: %s -> %s\n", pos->ListVec3(txt), cvia[inst].ListVec3(txt2));
   if ((detwang >= 0) && (arm->Static() < detwang))
   {
     if (arm->Static() == (detwang - 1))
-      jprintf(2, dbg, "    detwang ...\n");
+      jprintf(2, dbg, "|- Manipulate %d: approach %s - detwang ...\n", 
+              bid, cobj[inst]->Nick());
     return 0;
   }
   return final_pose(1);
@@ -1007,6 +1020,7 @@ printf("via: %s -> %s\n", pos->ListVec3(txt), cvia[inst].ListVec3(txt2));
 
 //= Move hand to grasp point appropriate for object.
 // returns 1 if done, 0 if still working, -1 for timeout
+// NOTE: moves to final grasp point BALLISTICALLY (assumes target cannot be seen)
 
 int jhcManipulate::goto_grasp ()
 { 
@@ -1020,15 +1034,20 @@ int jhcManipulate::goto_grasp ()
     ct0[inst] = 0;                     // descend timeout (chk_stuck)
   }
 
-char txt[40], txt2[40];
-const jhcMatrix *pos = arm->Position();
-printf("grasp: %s -> %s\n", pos->ListVec3(txt), cpos[inst].ListVec3(txt2));
+  // object likely occluded
+  sobj->Retain(citem[inst]);
+  if (plow > 0)
+  {
+    sobj->Retain(cref[inst]);
+    sobj->Retain(cref2[inst]);
+  }
 
   // extra command parameters
   wid = fabs(camt[inst]);              // open to object size plus some
   pmode = 0x3;                         // exact YX position (011)
   dmode = 0x4;                         // exact R orientation (0100)
-  sp = 0.5 * csp[inst];                // slow descend
+//  sp = 0.5 * csp[inst];                // slow descend
+  sp = csp[inst];
 
   // see if close enough to desired pose
   err = pose_err(dp, da, 0);
@@ -1037,9 +1056,10 @@ printf("grasp: %s -> %s\n", pos->ListVec3(txt), cpos[inst].ListVec3(txt2));
   if ((dp > ptol) || (da > fabs(atol)))
   {
     // fail if not making progress unless in right ballpark (hope for best)
-    if (chk_stuck(err, 0.5) <= 0)
+    if (chk_stuck(err, 1.0) <= 0)
       return 0;
-    jprintf(2, dbg, "    stuck: perr = %s, derr = %s\n", perr.ListVec3(txt), derr.ListVec3(txt2));
+    jprintf(2, dbg, "|- Manipulate %d: engulf %s - perr %s, derr %s = STUCK!\n", 
+            bid, cobj[inst]->Nick(), perr.ListVec3(txt), derr.ListVec3(txt2));
     if (arm->PosOffset3D(cpos[inst], lift->Height()) > cont)
       return err_reach(cobj[inst]);
   }
@@ -1064,6 +1084,14 @@ int jhcManipulate::close_fingers ()
     ct0[inst] = jms_now();             // closure timeout (jms_elapsed)
   }
 
+  // object likely occluded
+  sobj->Retain(citem[inst]);
+  if (plow > 0)
+  {
+    sobj->Retain(cref[inst]);
+    sobj->Retain(cref2[inst]);
+  }
+
   // extra command parameters
   wid = -hold;                         // apply force (was ballistic 0")
   pmode = 0x4;                         // exact Z position (100)
@@ -1078,7 +1106,8 @@ int jhcManipulate::close_fingers ()
     // quit if motion takes too long
     if (jms_elapsed(ct0[inst]) < wtim)
       return 0;
-    jprintf(2, dbg, "    stuck: timeout\n");
+    jprintf(2, dbg, "|- Manipulate %d: squeeze %s - timeout = STUCK!\n", 
+            bid, cobj[inst]->Nick());
     return -1;
   }
 
@@ -1112,6 +1141,13 @@ int jhcManipulate::lift_off ()
     ct0[inst] = 0;                       // lift timeout (chk_stuck)
   }
 
+  // destination references likely occluded
+  if (plow > 0)
+  {
+    sobj->Retain(cref[inst]);
+    sobj->Retain(cref2[inst]);
+  }
+
   // extra command parameters
   wid = -hold;                           // maintain force
   dmode = 0xE;                           // any pan, exact RT orientation (1110)
@@ -1122,7 +1158,8 @@ int jhcManipulate::lift_off ()
   {
     if (chk_stuck(under, 1.0) <= 0)
       return 0;
-    jprintf(2, dbg, "    stuck: zerr = %3.1f\n", -under);
+    jprintf(2, dbg, "|- Manipulate %d: lift %s - zerr %3.1f = STUCK!\n", 
+            bid, cobj[inst]->Nick(), -under);
     final_pose(0);
     return -1;
   }
@@ -1131,7 +1168,8 @@ int jhcManipulate::lift_off ()
   if (wt < 0.0)
   {
     wt = arm->ObjectWt();         
-    jprintf(2, dbg, "    wt = %3.1f oz\n", wt);
+    jprintf(2, dbg, "|- Manipulate %d: lift %s - wt %3.1f oz\n", 
+            bid, cobj[inst]->Nick(), wt);
   }
   return final_pose(0);
 }
@@ -1158,12 +1196,19 @@ int jhcManipulate::assess_spot ()
   // possibly announce entry and clear state
   if (cst2[inst] == 0)
   {
-    jprintf(1, dbg, "|- manipulate %d: assess dest %s\n", bid, cobj[inst]->Nick());
+    jprintf(1, dbg, "|- Manipulate %d: assess dest %s\n", bid, cobj[inst]->Nick());
     cst2[inst] = 1;
     ccnt[inst] = 0;                    // missed detections
     ct0[inst] = 0;                     // gaze timeout (chk_stuck)
     if (ccnt2[inst] <= 0)
       anchor_loc(cpos[inst]);          // general vicinity of deposit
+  }
+
+  // destination typically occluded by grasped object
+  if (plow > 0)
+  {
+    sobj->Retain(cref[inst]);
+    sobj->Retain(cref2[inst]);
   }
 
   // extra command parameters
@@ -1175,7 +1220,8 @@ int jhcManipulate::assess_spot ()
   {
     if (chk_stuck(mix * da, 1.0) <= 0)
       return 0;
-    jprintf(2, dbg, "    stuck: gaze = %3.1f\n", da);
+    jprintf(2, dbg, "|- Manipulate %d: assess dest %s - gaze %3.1f = STUCK!\n", 
+            bid, cobj[inst]->Nick(), da);
   }
 
   // make sure reference object(s) is actively detected (can wait several cycles)
@@ -1185,11 +1231,11 @@ int jhcManipulate::assess_spot ()
     // try to determine exact deposit location
     if (update_dest(cpos[inst], cdir[inst], cvia[inst], 1) <= 0)
       if (ccnt2[inst] <= 0)
-        return -1;                               // must find originally
+        return((plow > 0) ? 1 : -1);             // usually must find at first
     return 1;
   }
   if ((rc < 0) && (ccnt[inst]++ >= tries))       // can wait several cycles
-    return -1;                                   // required to be visible     
+    return((look > 0) ? -1 : 1);                 // usually required
   return 0;
 }
 
@@ -1210,6 +1256,10 @@ int jhcManipulate::xfer_over ()
     cst2[inst] = 1;
   }
 
+  // destination likely occluded
+  sobj->Retain(cref[inst]);
+  sobj->Retain(cref2[inst]);
+
   // possibly track reference object(s) while moving arm (drifts if dest = "down")
   if (dest_visible() > 0)
     update_dest(cpos[inst], cdir[inst], cvia[inst], 1);
@@ -1226,7 +1276,8 @@ int jhcManipulate::xfer_over ()
     arm->PosErr3D(perr, cvia[inst], 0.0, 0);
     if (chk_stuck(perr.SumAbs3(), 5.0) <= 0)
       return 0;
-    jprintf(2, dbg, "    stuck: perr = %s\n", perr.ListVec3(txt));
+    jprintf(2, dbg, "|- Manipulate %d: transfer %s - perr %s = STUCK!\n", 
+            bid, cobj[inst]->Nick(), perr.ListVec3(txt));
     return err_reach(cspot[inst]);
   }
 
@@ -1234,7 +1285,8 @@ int jhcManipulate::xfer_over ()
   if ((detwang >= 0) && (arm->Static() < detwang))
   {
     if (arm->Static() == (detwang - 1))
-      jprintf(2, dbg, "    detwang ...\n");
+      jprintf(2, dbg, "|- Manipulate %d: transfer %s - detwang ...\n", 
+              bid, cobj[inst]->Nick());
     return 0;
   }
   return final_pose(1);
@@ -1255,6 +1307,10 @@ int jhcManipulate::place_on ()
     cst2[inst] = 1;
   }
 
+  // destination likely occluded
+  sobj->Retain(cref[inst]);
+  sobj->Retain(cref2[inst]);
+
   // extra command parameters
   wid = -hold;               // keep squeezing
   pmode = 0x3;               // exact YX position (0011)
@@ -1269,7 +1325,8 @@ int jhcManipulate::place_on ()
     // quit if no longer making progress
     if (chk_stuck(dz + fabs(dx) + fabs(dy), 0.5) <= 0)
       return 0;
-    jprintf(2, dbg, "    stuck: perr = [%3.1f %3.1f %3.1f]\n", dx, dy, dz);
+    jprintf(2, dbg, "|- Manipulate %d: deposit %s - perr [%3.1f %3.1f %3.1f] = STUCK!\n", 
+            bid, cobj[inst]->Nick(), dx, dy, dz);
   }
 
   // possibly tell final accuracy
@@ -1292,8 +1349,13 @@ int jhcManipulate::release_obj ()
     held = NULL;                       // prevent drop detection
   }
 
+  // destination likely occluded
+  sobj->Retain(cref[inst]);
+  sobj->Retain(cref2[inst]);
+
   // extra command parameters
-  wid = sobj->Minor(citem[inst]) + loose;
+//  wid = sobj->Minor(citem[inst]) + loose;
+  wid = arm->wmax;
   pmode = 0x7;                         // exact ZYX position (0111)
   dmode = 0x7;                         // exact RTP orientation (0111)
 
@@ -1303,7 +1365,8 @@ int jhcManipulate::release_obj ()
     // quit if motion takes too long but never fail
     if (jms_elapsed(ct0[inst]) < wtim)
       return 0;
-    jprintf(2, dbg, "    stuck: timeout\n");
+    jprintf(2, dbg, "|- Manipulate %d: release %s - timeout = STUCK!\n", 
+            bid, cobj[inst]->Nick());
   }
 
   // generate "not holding" event and mark hand as empty
@@ -1353,7 +1416,8 @@ int jhcManipulate::stow_arm (int rc)
       arm->HandTarget(wid, 1.0, bid);                              
       return 0;
     }
-    jprintf(2, dbg, "    stuck: da = %3.1f\n", da);
+    jprintf(2, dbg, "|- Manipulate %d: stow %s - da %3.1f = STUCK!\n", 
+            bid, ((cobj[inst] != NULL) ? cobj[inst]->Nick() : "arm"), da);
   }
 
   // return value given, possibly advancing state if normal sequence
@@ -1385,7 +1449,7 @@ void jhcManipulate::init_vals (int i, int keep)
   dmode = 0;   
 
   // default update target, via, and grasp direction using odometry
-  // these will be overridden if anchor objects are visible
+  // these will be overridden if anchor objects are currently detected
   base->AdjustTarget(cpos[i]);
   base->AdjustTarget(cvia[i]);
   cdir[i].SetP(base->AdjustAng(pan));
@@ -1443,7 +1507,7 @@ int jhcManipulate::final_pose (int xyz)
   if ((xyz > 0) && (dbg >= 2))
   {
     arm->PosErr3D(perr, *cmd, ht, 0);
-    jprintf("    final offset = %s\n", perr.ListVec3(txt)); 
+    jprintf("  |- final offset: %s\n", perr.ListVec3(txt)); 
   }
   return 1;
 }
@@ -1538,14 +1602,11 @@ int jhcManipulate::command_bot (int rc)
     return fail_clean(NULL); 
 
   // gaze at dest for assess_X() + jockey() + goto_via()/xfer_over()
-  if (state <= 2)     
-{
-printf("  GazeSoft(%4.2f %4.2f)\n", cpos[inst].X(), cpos[inst].Y());
+  if (state <= 2)   
     neck->GazeSoft(cpos[inst], ht, 1.0, bid);    // tracking (was 0.5)
-}
 
   // always control fingers (need to hold during assess_spot)
-  arm->HandTarget(wid, sp, bid);                              
+  arm->HandTarget(wid, sp, bid);          
 
   // commmand arm unless directly controlled (i.e. assess_X(), jockey(), stow_arm())
   if ((state >= 2) && (state <= 20))
@@ -1635,9 +1696,10 @@ int jhcManipulate::chk_outside (int& old, double gx, double gy, double gz)
   {
     old &= 0xF0;                       // clear all workspace data
     old |= (0x08 | fix); 
-    jprintf(2, dbg, "      workspace: fix %d - %s\n", fix, prob[fix]);
-    if (prev != 0)
-      return -1;                       // re-assess after every fix
+    jprintf(2, dbg, "  |- workspace: fix %d = %s\n", fix, prob[fix]);
+    if (prev != 0)                     
+      if ((plow <= 0) || (fix != 0))   // plow mode engulfs object
+        return -1;                     // re-assess after every fix
   }
   return fix;                
 }
@@ -1714,6 +1776,7 @@ int jhcManipulate::src_visible () const
 //= Find absolute grip position, orientation, and approach point for selected object.
 // also determines expected gripper width (negative if roundish)
 // returns 1 if okay, -1 if object height or width bad
+// NOTE: assumes object currently visible (for pick_grasp) and depth map recent (for obj_peaks)
 
 int jhcManipulate::update_src (double& sep, jhcMatrix& hand, jhcMatrix& orient, jhcMatrix& via) 
 {
@@ -1753,20 +1816,22 @@ int jhcManipulate::update_src (double& sep, jhcMatrix& hand, jhcMatrix& orient, 
 
 int jhcManipulate::pick_grasp (double& open, double& ang, jhcMatrix& grab, int t) const
 {
-  double flat = 0.5;
+  double flat = 0.3;                                       // was 0.5
   double wx, wy, wz, wid, len, ht = sobj->SizeZ(t);
 
   // find location, orientation (on table), and size of graspable top
+  if (plow > 0)
+    ht = __max(ht, 1.0);                                   // just a hole?
   if (ht < flat)
     return -2;
   if ((ang = sobj->FullTop(wx, wy, wid, len, t, knob)) < 0.0)  
   {
-    // if no good top knob, grasp middle of body
+    // if no good top knob (or not visible), grasp middle of body
     ang = sobj->World(wx, wy, t);      
     wid = sobj->Minor(t);
     len = sobj->Major(t);
   }
-  if (wid > choke)                                                 
+  if (wid > choke)                              
     return -1;                                
 
   // if top elongated then align with it, else orient gripper for convenience
@@ -1894,7 +1959,7 @@ double jhcManipulate::obj_peaks (double wx, double wy, double fsep, int carry)
   double wid, len;
   int i, h20, n = sobj->ObjLimit(); 
 
-// ignore restriction (MasterPi always goes hi to look ...)
+// *** ignore restriction (MasterPi always goes hi to look ...) ***
 return 0.0;
 
   // clear image where footprint of each object is marked by its maximum height
@@ -2025,7 +2090,7 @@ int jhcManipulate::update_dest (jhcMatrix& hand, jhcMatrix& orient, jhcMatrix& v
   if ((cmode[inst] == ON) && (cref[inst] >= 0))
     ht = sobj->MaxZ(cref[inst]);
   mtn = obj_peaks(hand.X(), hand.Y(), arm->Width(), 1) + hang;
-  via.SetVec3(hand.X(), hand.Y(), __max(ht, mtn) + over);
+  via.SetVec3(hand.X(), hand.Y(), __max(ht, mtn) + over);            // should be desc?
   return 1;
 }
 

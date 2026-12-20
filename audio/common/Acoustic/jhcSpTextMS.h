@@ -5,6 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 2011-2018 IBM Corporation
+// Copyright 2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -60,7 +61,7 @@ public:
   const char *tts_output (char *spec, int ssz) const;
   int tts_start (int level =0, const char *log_file =NULL);
   void tts_cleanup ();
-  int tts_say (const char *msg);
+  int tts_say (const char *msg, int pitch =0, int rate =0);
   int tts_status (char *rest, int ssz);
   int tts_status () {return tts_status(NULL, 0);}
   int tts_wait ();

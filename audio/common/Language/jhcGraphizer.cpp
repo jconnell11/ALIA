@@ -37,7 +37,7 @@
 
 const char * const jhcGraphizer::sp_desc[JSP_MAX] = {"no payload", "fact", "command", "yn-question", "wh-question", 
                                                      "ex-question", "find item", "revision", "rule", "operator", "hail",  
-                                                     "greeting", "farewell", "unknown word", "error"};
+                                                     "greeting", "farewell", "repeat", "unknown word", "error"};
                                            
 
 //= Default destructor does necessary cleanup.

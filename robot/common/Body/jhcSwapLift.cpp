@@ -39,7 +39,7 @@ jhcSwapLift::~jhcSwapLift ()
 
 jhcSwapLift::jhcSwapLift ()
 {
-  lok = 1;
+  lok = 0;                   // does not exist - must explicitly enable
   ldone = 0.5;
   Reset();
 }

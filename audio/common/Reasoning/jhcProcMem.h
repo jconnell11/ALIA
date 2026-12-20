@@ -69,11 +69,11 @@ public:
 
   // main functions
   int FindOps (jhcAliaDir *dir, jhcWorkMem& wmem, double pth, double mth);
-  int BuildSpur (const jhcGraphlet& ctx, jhcAliaChain *trace, double pref =0.1);
+  int SpecSpur (const jhcGraphlet& ctx, jhcAliaChain *trace, double pref =0.1);
 
   // file functions
   int Load (const char *base, int add =0, int rpt =0, int level =1);
-  int Save (const char *base, int level =1) const;
+  int Save (const char *base, int level =1, int sort =1) const;
   int Print (int level =1) const {return save_ops(stdout, level);}
   int Alterations (const char *base) const;
   int Overrides (const char *base);
@@ -90,6 +90,7 @@ private:
 
   // file functions
   int save_ops (FILE *out, int level) const;
+  int sort_ops (FILE *out, int level) const;
 
 };
 

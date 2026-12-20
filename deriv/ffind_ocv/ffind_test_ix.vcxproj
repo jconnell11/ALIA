@@ -1,10 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project DefaultTargets="Build" ToolsVersion="15.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
   <ItemGroup Label="ProjectConfigurations">
-    <ProjectConfiguration Include="Debug|ARM">
-      <Configuration>Debug</Configuration>
-      <Platform>ARM</Platform>
-    </ProjectConfiguration>
     <ProjectConfiguration Include="Jet|ARM">
       <Configuration>Jet</Configuration>
       <Platform>ARM</Platform>
@@ -21,50 +17,6 @@
       <Configuration>Jet</Configuration>
       <Platform>x86</Platform>
     </ProjectConfiguration>
-    <ProjectConfiguration Include="Release-jet|ARM">
-      <Configuration>Release-jet</Configuration>
-      <Platform>ARM</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Release-jet|ARM64">
-      <Configuration>Release-jet</Configuration>
-      <Platform>ARM64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Release-jet|x64">
-      <Configuration>Release-jet</Configuration>
-      <Platform>x64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Release-jet|x86">
-      <Configuration>Release-jet</Configuration>
-      <Platform>x86</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|ARM">
-      <Configuration>Release</Configuration>
-      <Platform>ARM</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Debug|ARM64">
-      <Configuration>Debug</Configuration>
-      <Platform>ARM64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|ARM64">
-      <Configuration>Release</Configuration>
-      <Platform>ARM64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Debug|x86">
-      <Configuration>Debug</Configuration>
-      <Platform>x86</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|x86">
-      <Configuration>Release</Configuration>
-      <Platform>x86</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Debug|x64">
-      <Configuration>Debug</Configuration>
-      <Platform>x64</Platform>
-    </ProjectConfiguration>
-    <ProjectConfiguration Include="Release|x64">
-      <Configuration>Release</Configuration>
-      <Platform>x64</Platform>
-    </ProjectConfiguration>
     <ProjectConfiguration Include="Rpi|ARM">
       <Configuration>Rpi</Configuration>
       <Platform>ARM</Platform>
@@ -73,13 +25,13 @@
       <Configuration>Rpi</Configuration>
       <Platform>ARM64</Platform>
     </ProjectConfiguration>
-    <ProjectConfiguration Include="Rpi|x64">
-      <Configuration>Rpi</Configuration>
-      <Platform>x64</Platform>
-    </ProjectConfiguration>
     <ProjectConfiguration Include="Rpi|x86">
       <Configuration>Rpi</Configuration>
       <Platform>x86</Platform>
+    </ProjectConfiguration>
+    <ProjectConfiguration Include="Rpi|x64">
+      <Configuration>Rpi</Configuration>
+      <Platform>x64</Platform>
     </ProjectConfiguration>
   </ItemGroup>
   <PropertyGroup Label="Globals">
@@ -93,28 +45,10 @@
     <LinuxProjectType>{2238F9CD-F817-4ECC-BD14-2524D2669B35}</LinuxProjectType>
   </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.Default.props" />
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM'" Label="Configuration">
-    <UseDebugLibraries>true</UseDebugLibraries>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release-jet|ARM'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|ARM'" Label="Configuration">
     <UseDebugLibraries>false</UseDebugLibraries>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Jet|ARM'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x86'" Label="Configuration">
-    <UseDebugLibraries>true</UseDebugLibraries>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x86'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release-jet|x86'" Label="Configuration">
     <UseDebugLibraries>false</UseDebugLibraries>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|x86'" Label="Configuration">
@@ -122,17 +56,6 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Jet|x86'" Label="Configuration">
     <UseDebugLibraries>false</UseDebugLibraries>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|x64'" Label="Configuration">
-    <UseDebugLibraries>true</UseDebugLibraries>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>WSL2_1_0</PlatformToolset>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release-jet|x64'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>WSL2_1_0</PlatformToolset>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|x64'" Label="Configuration">
     <UseDebugLibraries>false</UseDebugLibraries>
@@ -142,14 +65,6 @@
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>WSL2_1_0</PlatformToolset>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>Remote_GCC_1_0</PlatformToolset>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release-jet|ARM64'" Label="Configuration">
-    <UseDebugLibraries>false</UseDebugLibraries>
-    <PlatformToolset>Remote_GCC_1_0</PlatformToolset>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|ARM64'" Label="Configuration">
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>Remote_GCC_1_0</PlatformToolset>
@@ -158,30 +73,11 @@
     <UseDebugLibraries>false</UseDebugLibraries>
     <PlatformToolset>Remote_GCC_1_0</PlatformToolset>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Debug|ARM64'" Label="Configuration">
-    <UseDebugLibraries>true</UseDebugLibraries>
-  </PropertyGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.props" />
   <ImportGroup Label="ExtensionSettings" />
   <ImportGroup Label="Shared" />
   <ImportGroup Label="PropertySheets" />
   <PropertyGroup Label="UserMacros" />
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
-    <TargetExt />
-    <IntDir>$(ProjectDir)obj\$(Platform)\$(Configuration)\test\</IntDir>
-    <RemoteCCompileToolExe>aarch64-linux-gnu-g++</RemoteCCompileToolExe>
-    <RemoteCppCompileToolExe>aarch64-linux-gnu-g++</RemoteCppCompileToolExe>
-    <RemoteLdToolExe>aarch64-linux-gnu-g++</RemoteLdToolExe>
-    <TargetName>ffind_test</TargetName>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release-jet|ARM64'">
-    <TargetExt />
-    <IntDir>$(ProjectDir)obj\$(Platform)\$(Configuration)\test\</IntDir>
-    <RemoteCCompileToolExe>aarch64-linux-gnu-g++</RemoteCCompileToolExe>
-    <RemoteCppCompileToolExe>aarch64-linux-gnu-g++</RemoteCppCompileToolExe>
-    <RemoteLdToolExe>aarch64-linux-gnu-g++</RemoteLdToolExe>
-    <TargetName>ffind_test_jet</TargetName>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|ARM64'">
     <TargetExt />
     <IntDir>$(ProjectDir)obj\$(Platform)\$(Configuration)\test\</IntDir>
@@ -198,16 +94,6 @@
     <RemoteLdToolExe>aarch64-linux-gnu-g++</RemoteLdToolExe>
     <TargetName>ffind_test</TargetName>
   </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <IntDir>$(ProjectDir)obj\$(Platform)\$(Configuration)\test\</IntDir>
-    <TargetExt />
-    <TargetName>ffind_test</TargetName>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release-jet|x64'">
-    <IntDir>$(ProjectDir)obj\$(Platform)\$(Configuration)\test\</IntDir>
-    <TargetExt />
-    <TargetName>ffind_test</TargetName>
-  </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|x64'">
     <IntDir>$(ProjectDir)obj\$(Platform)\$(Configuration)\test\</IntDir>
     <TargetExt />
@@ -219,6 +105,7 @@
     <TargetName>ffind_test</TargetName>
   </PropertyGroup>
   <ItemGroup>
+    <ClCompile Include="..\..\video\common\Data\jhcArr.cpp" />
     <ClCompile Include="..\..\video\common\Data\jhcImg.cpp" />
     <ClCompile Include="..\..\video\common\Data\jhcImgIO.cpp" />
     <ClCompile Include="..\..\video\common\Data\jhcName.cpp" />
@@ -231,12 +118,12 @@
     <ClCompile Include="ffind_test.cpp" />
   </ItemGroup>
   <ItemGroup>
+    <ClInclude Include="..\..\video\common\Data\jhcArr.h" />
     <ClInclude Include="..\..\video\common\Data\jhcBitMacros.h" />
     <ClInclude Include="..\..\video\common\Data\jhcImg.h" />
     <ClInclude Include="..\..\video\common\Data\jhcImgIO.h" />
     <ClInclude Include="..\..\video\common\Data\jhcName.h" />
     <ClInclude Include="..\..\video\common\Data\jhcRoi.h" />
-    <ClInclude Include="..\..\video\common\Face\ffind_ocv.h" />
     <ClInclude Include="..\..\video\common\Interface\jhcMessage.h" />
     <ClInclude Include="..\..\video\common\Interface\jprintf.h" />
     <ClInclude Include="..\..\video\common\jhcGlobal.h" />
@@ -245,27 +132,8 @@
     <ClInclude Include="..\..\video\common\Processing\jhcDraw.h" />
     <ClInclude Include="..\..\video\common\Processing\jhcLabel.h" />
     <ClInclude Include="..\..\video\common\Processing\jhc_font.h" />
+    <ClInclude Include="ffind_ocv.h" />
   </ItemGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
-    <ClCompile>
-      <AdditionalIncludeDirectories>.;../../video/common;%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-    </ClCompile>
-    <Link>
-      <AdditionalLibraryDirectories>/mnt/c/user/code/deriv/ffind_ocv/bin/$(Platform)/$(Configuration)/;%(Link.AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <LibraryDependencies>ffind_ocv</LibraryDependencies>
-      <SharedLibrarySearchPath>/usr/lib/aarch64-linux-gnu;%(Link.SharedLibrarySearchPath)</SharedLibrarySearchPath>
-    </Link>
-  </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release-jet|x64'">
-    <ClCompile>
-      <AdditionalIncludeDirectories>.;../../video/common;%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-    </ClCompile>
-    <Link>
-      <AdditionalLibraryDirectories>/mnt/c/user/code/deriv/ffind_ocv/bin/$(Platform)/$(Configuration)/;%(Link.AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <LibraryDependencies>ffind_ocv</LibraryDependencies>
-      <SharedLibrarySearchPath>/usr/lib/aarch64-linux-gnu;%(Link.SharedLibrarySearchPath)</SharedLibrarySearchPath>
-    </Link>
-  </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|x64'">
     <ClCompile>
       <AdditionalIncludeDirectories>.;../../video/common;%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
@@ -286,31 +154,9 @@
       <SharedLibrarySearchPath>/usr/lib/aarch64-linux-gnu;%(Link.SharedLibrarySearchPath)</SharedLibrarySearchPath>
     </Link>
   </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release|ARM64'">
-    <ClCompile>
-      <AdditionalIncludeDirectories>.;../../video/common;%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-    </ClCompile>
-    <Link>
-      <AdditionalLibraryDirectories>..\ffind_ocv\bin\$(Platform)\$(Configuration);%(Link.AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <LibraryDependencies>ffind_ocv</LibraryDependencies>
-      <SharedLibrarySearchPath>%(Link.SharedLibrarySearchPath)</SharedLibrarySearchPath>
-      <AdditionalOptions>-Wl,-rpath='$ORIGIN/lib' %(AdditionalOptions)</AdditionalOptions>
-    </Link>
-  </ItemDefinitionGroup>
-  <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Release-jet|ARM64'">
-    <ClCompile>
-      <AdditionalIncludeDirectories>.;../../video/common;%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
-    </ClCompile>
-    <Link>
-      <AdditionalLibraryDirectories>~/Ganbei/lib;%(Link.AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
-      <LibraryDependencies>ffind_ocv</LibraryDependencies>
-      <SharedLibrarySearchPath>%(Link.SharedLibrarySearchPath)</SharedLibrarySearchPath>
-      <AdditionalOptions>-Wl,-rpath='$ORIGIN/lib' %(AdditionalOptions)</AdditionalOptions>
-    </Link>
-  </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Rpi|ARM64'">
     <ClCompile>
-      <AdditionalIncludeDirectories>.;../../video/common;%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>../../video/common;%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <AdditionalLibraryDirectories>~/projects/ffind_ocv_ix/bin/ARM64/Rpi;%(Link.AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
@@ -321,7 +167,7 @@
   </ItemDefinitionGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Jet|ARM64'">
     <ClCompile>
-      <AdditionalIncludeDirectories>.;../../video/common;%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>../../video/common;%(ClCompile.AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
     </ClCompile>
     <Link>
       <AdditionalLibraryDirectories>~/projects/ffind_ocv_ix/bin/ARM64/Jet;%(Link.AdditionalLibraryDirectories)</AdditionalLibraryDirectories>

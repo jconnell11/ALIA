@@ -71,7 +71,7 @@ public:
   jhcParam tps;
 
   // externally settable I/O parameters
-  int spin, amode, tts;
+  int spin, amode, tts, p0, r0;
 
 
 // PUBLIC MEMBER FUNCTIONS
@@ -116,6 +116,7 @@ private:
   int add_sp_vocab (const char *fname, int rpt);
   void kern_gram ();
   void base_gram (const char *list);
+  void prosody (int& p, int& r, int bits) const;
   void xfer_input ();
   int syllables (const char *txt) const;
   const char *blip_txt (int cutoff);

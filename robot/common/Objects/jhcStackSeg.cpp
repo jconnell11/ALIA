@@ -99,7 +99,7 @@ int jhcStackSeg::color_params (const char *fname)
   ps->NextSpec4( &sm,     13,    "Color histogram smoothing");    
   ps->NextSpecF( &rise,    0.2,  "Color histogram mode rise");           
   ps->NextSpecF( &irise,  -1.0,  "Intensity histogram mode rise");           
-  ps->NextSpecF( &drop,    0.3,  "Color histogram edge");       // was 0.2 
+  ps->NextSpecF( &drop,    0.7,  "Color histogram edge");       // was 0.2 then 0.3
   ps->NextSpecF( &idrop,   0.1,  "Black histogram edge");       // was 0.3 then 0.05 
   ps->NextSpec4( &dev,    20,    "Color boundary ramp");        // was 5
 

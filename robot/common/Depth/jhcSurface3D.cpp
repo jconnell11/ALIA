@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 2012-2020 IBM Corporation
-// Copyright 2020-2025 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -1128,14 +1128,16 @@ double jhcSurface3D::ImgPtZ (double& cx, double& cy,
 //= Get projection of 3D world point (in inches) to full-sized COLOR image with current camera pose.
 // assumes sensor is always at origin and looking along y axis
 // Note: set sc = 2.0 for hi-resolution Kinect images (1280 960)
-// returns 1 if point is in image, 0 if out of bounds
+// returns 1 if point is in image, 0 if out of bounds, -1 if behind camera
 
 int jhcSurface3D::ImgPt (double& cx, double& cy, 
                          double wx, double wy, double wz, double sc) const
 {
-  double sc2 = ((hw < iw) ? 2.0 * sc : sc);
+  double cz, sc2 = ((hw < iw) ? 2.0 * sc : sc);
   
-  ImgPtZ(cx, cy, wx, wy, wz, sc);
+  cz = ImgPtZ(cx, cy, wx, wy, wz, sc);
+  if (cz <= 0.0)
+    return -1;
   if ((cx < 0) || (cx >= (sc2 * hw)) || (cy < 0) || (cy >= (sc2 * hh)))
     return 0;
   return 1;
@@ -1145,14 +1147,14 @@ int jhcSurface3D::ImgPt (double& cx, double& cy,
 //= Find equivalent bounding box in source image for an XZ oriented patch in 3D.
 // xsz and zsz are the sizes in various directions centered on (wx wy wz)
 // sc = 1 is for (640 480), use sc = 2 for hi-res Kinect images
-// returns 1 if whole box is in image, 0 if out of bounds
+// returns 1 if whole box is in image, 0 if clipped, -1 if not visible
 
 int jhcSurface3D::ImgRect (jhcRoi& box, double wx, double wy, double wz, 
                            double xsz, double zsz, double sc) const
 {
   double lf = 0.0, rt = 0.0, bot = 0.0, top = 0.0;
   double x, z, ix, iy;
-  int i, j;
+  int i, j, back = 0;
 
   // examine all 4 corners of plane
   x = wx - 0.5 * xsz;
@@ -1162,7 +1164,8 @@ int jhcSurface3D::ImgRect (jhcRoi& box, double wx, double wy, double wz,
     for (j = 0; j < 2; j++, z += zsz)
     {
       // find image coordinates of corner
-      ImgPt(ix, iy, x, wy, z, sc);
+      if (ImgPt(ix, iy, x, wy, z, sc) < 0)
+        back = 1;                                // behind camera
       if ((i == 0) && (j == 0))
       {
         // remember if first point tried
@@ -1184,6 +1187,8 @@ int jhcSurface3D::ImgRect (jhcRoi& box, double wx, double wy, double wz,
 
   // set ROI with limits found and check if inside image
   box.SetRoiLims(ROUND(lf), ROUND(bot), ROUND(rt), ROUND(top));
+  if ((back > 0) || (rt < 0) || (lf >= hw) || (top < 0) || (bot >= hh))
+    return -1;
   if ((lf < 0) || (rt >= hw) || (bot < 0) || (top >= hh))
     return 0;
   return 1;
@@ -1194,14 +1199,14 @@ int jhcSurface3D::ImgRect (jhcRoi& box, double wx, double wy, double wz,
 // models head as axis-parallel rectangular solid in world coordinates
 // xsz, ysz, zsz are the sizes in various directions centered on (wx wy wz)
 // sc = 1 is for (640 480), use sc = 2 for hi-res Kinect images
-// returns 1 if whole box is in image, 0 if out of bounds
+// returns 1 if whole box is in image, 0 if clipped, -1 if not visible
 
 int jhcSurface3D::ImgCube (jhcRoi& box, double wx, double wy, double wz, 
                            double xsz, double ysz, double zsz, double sc) const
 {
   double lf = 0.0, rt = 0.0, bot = 0.0, top = 0.0;
   double x, y, z, ix, iy;
-  int i, j, k;
+  int i, j, k, back = 0;
   
   // examine all 8 corners of volume
   x = wx - 0.5 * xsz;
@@ -1214,7 +1219,8 @@ int jhcSurface3D::ImgCube (jhcRoi& box, double wx, double wy, double wz,
       for (k = 0; k < 2; k++, z += zsz)
       {
         // find image coordinates of corner
-        ImgPt(ix, iy, x, y, z, sc);
+        if (ImgPt(ix, iy, x, y, z, sc) < 0)
+          back = 1;                              // behind camera
         if ((i == 0) && (j == 0) && (k == 0))
         {
           // remember if first point tried
@@ -1237,6 +1243,8 @@ int jhcSurface3D::ImgCube (jhcRoi& box, double wx, double wy, double wz,
 
   // set ROI with limits found and check if inside image
   box.SetRoiLims(ROUND(lf), ROUND(bot), ROUND(rt), ROUND(top));
+  if ((back > 0) || (rt < 0) || (lf >= hw) || (top < 0) || (bot >= hh))
+    return -1;
   if ((lf < 0) || (rt >= hw) || (bot < 0) || (top >= hh))
     return 0;
   return 1;
@@ -1246,7 +1254,7 @@ int jhcSurface3D::ImgCube (jhcRoi& box, double wx, double wy, double wz,
 //= Find equivalent bounding box in source image for flat, oriented rectangular solid.
 // ht is along z, len is at orientation ang in xy plane, wid is perpendicular to this
 // sc = 1 is for (640 480), use sc = 2 for hi-res Kinect images
-// returns 1 if whole box is in image, 0 if out of bounds
+// returns 1 if whole box is in image, 0 if clipped, -1 if not visible
 
 int jhcSurface3D::ImgPrism (jhcRoi& box, double wx, double wy, double wz, double ang,
                             double len, double wid, double ht, double sc) const
@@ -1255,22 +1263,23 @@ int jhcSurface3D::ImgPrism (jhcRoi& box, double wx, double wy, double wz, double
   double idx = len * c, idy = len * s, jdx = -wid * s, jdy = wid * c;
   double lf = 0.0, rt = 0.0, bot = 0.0, top = 0.0;
   double x0, y0, x, y, z, ix, iy;
-  int i, j, k;
+  int i, j, k, back = 0;
   
   // examine all 8 corners of volume
   x0 = wx - 0.5 * idx;
   y0 = wy - 0.5 * idy;
-  for (i = 0; i < 2; i++, x0 += idx, y0 += idy)    // planar position of 2 long ends
+  for (i = 0; i < 2; i++, x0 += idx, y0 += idy)  // planar position of 2 long ends
   {
     x = x0 - 0.5 * jdx;
     y = y0 - 0.5 * jdy;
-    for (j = 0; j < 2; j++, x += jdx, y += jdy)    // position of 2 corners of end
+    for (j = 0; j < 2; j++, x += jdx, y += jdy)  // position of 2 corners of end
     {
       z = wz - 0.5 * ht;
-      for (k = 0; k < 2; k++, z += ht)             // 2 heights: on table and full
+      for (k = 0; k < 2; k++, z += ht)           // 2 heights: on table and full
       {
         // find image coordinates of corner
-        ImgPt(ix, iy, x, y, z, sc);
+        if (ImgPt(ix, iy, x, y, z, sc) < 0)
+          back = 1;                              // behind camera
         if ((i == 0) && (j == 0) && (k == 0))
         {
           // if first point tried, just remember 
@@ -1293,6 +1302,8 @@ int jhcSurface3D::ImgPrism (jhcRoi& box, double wx, double wy, double wz, double
 
   // set ROI with limits found and check if inside image
   box.SetRoiLims(ROUND(lf), ROUND(bot), ROUND(rt), ROUND(top));
+  if ((back > 0) || (rt < 0) || (lf >= hw) || (top < 0) || (bot >= hh))
+    return -1;
   if ((lf < 0) || (rt >= hw) || (bot < 0) || (top >= hh))
     return 0;
   return 1;
@@ -1302,13 +1313,14 @@ int jhcSurface3D::ImgPrism (jhcRoi& box, double wx, double wy, double wz, double
 //= Find equivalent bounding box in source image for a sphere around point.
 // diam is the diameter of the sphere centered on (wx wy wz)
 // sc = 1 is for (640 480), use sc = 2 for hi-res Kinect images
-// returns 1 if whole box is in image, 0 if out of bounds
+// returns 1 if whole box is in image, 0 if clipped, -1 if not visible
 
 int jhcSurface3D::ImgSphere (jhcRoi& box, double wx, double wy, double wz,
                              double diam, double sc) const
 {
   double dx = wx - cx, dy = wy - cy, dz = wz - cz, r = 0.5 * diam; 
   double dist, dr, rcp, rsp, ct, st, rstcp, rstsp, rct, ix, iy, lf, rt, bot, top; 
+  int back = 0;
 
   // find distance to point and parallel to floor plane
   dist = sqrt(dx * dx + dy * dy + dz * dz);
@@ -1317,8 +1329,10 @@ int jhcSurface3D::ImgSphere (jhcRoi& box, double wx, double wy, double wz,
   // find horizontal perpendicular across sphere at viewing angle
   rcp = r * dx / dr;  
   rsp = r * dy / dr;  
-  ImgPt(lf, iy, wx - rsp, wy + rcp, wz, sc);
-  ImgPt(rt, iy, wx + rsp, wy - rcp, wz, sc);
+  if (ImgPt(lf, iy, wx - rsp, wy + rcp, wz, sc) < 0)
+    back = 1;
+  if (ImgPt(rt, iy, wx + rsp, wy - rcp, wz, sc) < 0)
+    back = 1;
 
   // find vertical perpendicular across sphere at viewing angle
   ct = dr / dist;
@@ -1326,11 +1340,15 @@ int jhcSurface3D::ImgSphere (jhcRoi& box, double wx, double wy, double wz,
   rstcp = rcp * st;   
   rstsp = rsp * st;   
   rct = r * ct;
-  ImgPt(ix, top, wx - rstcp, wy - rstsp, wz + rct, sc);
-  ImgPt(ix, bot, wx + rstcp, wy + rstsp, wz - rct, sc);
+  if (ImgPt(ix, top, wx - rstcp, wy - rstsp, wz + rct, sc) < 0)
+    back = 1;
+  if (ImgPt(ix, bot, wx + rstcp, wy + rstsp, wz - rct, sc) < 0)
+    back = 1;
 
   // set ROI with limits found and check if inside image
   box.SetRoiLims(ROUND(lf), ROUND(bot), ROUND(rt), ROUND(top));
+  if ((back > 0) || (rt < 0) || (lf >= hw) || (top < 0) || (bot >= hh))
+    return -1;
   if ((lf < 0) || (rt >= hw) || (bot < 0) || (top >= hh))
     return 0;
   return 1;
@@ -1340,13 +1358,14 @@ int jhcSurface3D::ImgSphere (jhcRoi& box, double wx, double wy, double wz,
 //= Find equivalent bounding box in source image for an upright cylinder around point.
 // diam is the diameter and zsz is the height of the cylinder centered on (wx wy wz)
 // sc = 1 is for (640 480), use sc = 2 for hi-res Kinect images
-// returns 1 if whole box is in image, 0 if out of bounds
+// returns 1 if whole box is in image, 0 if clipped, -1 if not visible
 
 int jhcSurface3D::ImgCylinder (jhcRoi& box, double wx, double wy, double wz,
                                double diam, double zsz, double sc) const
 {
   double dx = wx - cx, dy = wy - cy, r = 0.5 * diam, hh = 0.5 * zsz;
   double dr, rcp, rsp, ix, iy1, iy2, lf, rt, bot, top; 
+  int back = 0;
 
   // find distance parallel to floor plane
   dr = sqrt(dx * dx + dy * dy);
@@ -1354,21 +1373,29 @@ int jhcSurface3D::ImgCylinder (jhcRoi& box, double wx, double wy, double wz,
   // find horizontal across cylinder middle perpendicular to viewing angle
   rcp = r * dx / dr;  
   rsp = r * dy / dr;  
-  ImgPt(lf, iy1, wx - rsp, wy + rcp, wz, sc);
-  ImgPt(rt, iy2, wx + rsp, wy - rcp, wz, sc);
+  if (ImgPt(lf, iy1, wx - rsp, wy + rcp, wz, sc) < 0)
+    back = 1;
+  if (ImgPt(rt, iy2, wx + rsp, wy - rcp, wz, sc) < 0)
+    back = 1;
 
   // find top of front and back curved sides
-  ImgPt(ix, iy1, wx - rcp, wy - rsp, wz + hh, sc);    
-  ImgPt(ix, iy2, wx + rcp, wy + rsp, wz + hh, sc);    
+  if (ImgPt(ix, iy1, wx - rcp, wy - rsp, wz + hh, sc) < 0)    
+    back = 1;
+  if (ImgPt(ix, iy2, wx + rcp, wy + rsp, wz + hh, sc) < 0)    
+    back = 1;
   top = __max(iy1, iy2);
 
   // find bottom of front and back curved sides
-  ImgPt(ix, iy1, wx - rcp, wy - rsp, wz - hh, sc);    
-  ImgPt(ix, iy2, wx + rcp, wy + rsp, wz - hh, sc);    
+  if (ImgPt(ix, iy1, wx - rcp, wy - rsp, wz - hh, sc) < 0)    
+    back = 1;
+  if (ImgPt(ix, iy2, wx + rcp, wy + rsp, wz - hh, sc) < 0)    
+    back = 1;
   bot = __min(iy1, iy2);
 
   // set ROI with limits found and check if inside image
   box.SetRoiLims(ROUND(lf), ROUND(bot), ROUND(rt), ROUND(top));
+  if ((back > 0) || (rt < 0) || (lf >= hw) || (top < 0) || (bot >= hh))
+    return -1;
   if ((lf < 0) || (rt >= hw) || (bot < 0) || (top >= hh))
     return 0;
   return 1;
@@ -1382,7 +1409,7 @@ double jhcSurface3D::ImgScale (double wx, double wy, double wz, double sc, doubl
 {
   jhcRoi box;
 
-  ImgSphere(box, wx, wy, wz, test, sc);
+  ImgSphere(box, wx, wy, wz, test, sc);          // even behind camera
   return(box.RoiW() / test);
 }
 

@@ -358,7 +358,7 @@ int jhcEliCoord::Skeleton (jhcImg& dest, double ray) const
     return 1;
   off.SetVec3((body.arm).ToolX() + ray, 0.0, 0.0);
   ((body.arm).jt[6]).GlobalMap(pos, off);
-  (rwi.s3).ImgPtZ(ix, iy, pos.X(), pos.Y(), pos.Z() + (body.lift).Height());
+  (rwi.fn).ImgPtZ(ix, iy, pos.X(), pos.Y(), pos.Z() + (body.lift).Height());
   DrawLine(dest, px, py, ix, iy, 3, -3); 
   return 1;
 }
@@ -429,7 +429,7 @@ double jhcEliCoord::ImgJt (double& ix, double& iy, int jt) const
     (body.arm).LiftBase(pos);         // looks better on screen
   else
     (body.arm).JtPos(pos, jt);
-  return (rwi.s3).ImgPtZ(ix, iy, pos.X(), pos.Y(), pos.Z() + (body.lift).Height());
+  return (rwi.fn).ImgPtZ(ix, iy, pos.X(), pos.Y(), pos.Z() + (body.lift).Height());
 }
 
 

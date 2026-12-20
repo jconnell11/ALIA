@@ -69,7 +69,7 @@ public:
   // main functions
   int RefreshHalo (jhcWorkMem& wmem, int dbg =0) const;
   int Consolidate (const jhcBindings& b, int dbg =1);
-  int BuildRule (const jhcGraphlet& ctx, const jhcGraphlet& fact, double conf =0.1);
+  int SpecRule (const jhcGraphlet& ctx, const jhcGraphlet& fact, double conf =0.1);
 
   // file functions
   int Load (const char *base, int add =0, int rpt =0, int level =1);

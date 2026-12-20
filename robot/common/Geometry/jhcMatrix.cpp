@@ -480,7 +480,7 @@ void jhcMatrix::Print (const char *tag) const
   {
     jprintf("  ");
     for (i = 0; i < w; i++)
-      jprintf("% -10f ", MRef0(i, j));
+      jprintf("%-10f ", MRef0(i, j));
     jprintf("\n");
   }
 }
@@ -528,7 +528,7 @@ char *jhcMatrix::List (char *buf, int ssz) const
     strcat_s(buf, ssz, "  ");
     for (i = 0; i < w; i++)
     {
-      sprintf_s(item, "% -10f ", MRef0(i, j));
+      sprintf_s(item, "%-10f ", MRef0(i, j));
       strcat_s(buf, ssz, item);
     }
     strcat_s(buf, ssz, "\n");
@@ -2260,8 +2260,25 @@ void jhcMatrix::Project (double f)
   pro.Projection(f, 1);
   MatMat(pro, *this);
 }
- 
 
+
+//= Intrinsic matrix for camera projection using focal lengths and optical center.
+
+void jhcMatrix::Camera (double fx, double fy, double cx, double cy)
+{
+#ifdef _DEBUG
+  if ((w != 3) || (h != 3))
+    Fatal("Bad input to jhcMatrix::Camera");
+#endif
+  Zero();
+  MSet0(0, 0, fx);
+  MSet0(1, 1, fy);
+  MSet0(2, 2, 1.0);
+  MSet0(2, 0, cx);
+  MSet0(2, 1, cy);
+}
+
+ 
 ///////////////////////////////////////////////////////////////////////////
 //                              Main Functions                           //
 ///////////////////////////////////////////////////////////////////////////

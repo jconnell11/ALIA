@@ -273,6 +273,7 @@ public:
   void Magnify (double fx, double fy, double fz);
   void Projection (double f, int clr =1);
   void Project (double f);
+  void Camera (double fx, double fy, double cx, double cy);
 
   // main functions
   void MatVec (const jhcMatrix& mat, const jhcMatrix& vec);

@@ -26,6 +26,8 @@
 
 #include <math.h>
 
+#include "Data/jhcParam.h"             // common video
+
 #include "Body/jhcGenNeck.h"           // common robot
 
 
@@ -51,6 +53,7 @@ private:
   double pstop, tstop, gazex, gazey, gazez;      // desired angles or coords
   double prate, trate, grate;                    // desired rotation speed
   int plock, tlock, glock;                       // current command importance
+  UL32 tcmd;
 
   // double buffered input
   double pang0, tang0, rang0;   
@@ -62,8 +65,17 @@ private:
   int plock0, tlock0, glock0;
 
 
+// PROTECTED MEMBER PARAMETERS
+protected:
+  // angle limits
+  double pan_min, pan_max, tilt_min, tilt_max;
+
+
 // PUBLIC MEMBER VARIABLES
 public:
+  // angle limit parameters
+  jhcParam aps;
+
   // hardware status
   int nok;                             
 
@@ -75,6 +87,10 @@ public:
   jhcSwapNeck ();
   int CommOK () {return nok;}
   int MaxBid () const {return __max(glock0, __max(plock0, tlock0));}
+
+  // processing parameter bundles 
+  int Defaults (const char *fname =NULL) {return ang_params(fname);}
+  int SaveVals (const char *fname) const {return aps.SaveVals(fname);}
 
   // configuration
   void Reset ();
@@ -106,15 +122,15 @@ public:
   int GazeAt (double wx, double wy, double wz, double lift, double rate =1.0, int bid =10);
 
   // smooth slide to goal pose
-  int GazeSoft (double pan, double tilt, double rate =1.0, int bid =10, double soft =10.0);
-  int GazeSoft (const jhcMatrix& targ, double lift, double rate =1.0, int bid =10, double soft =10.0);
+  int GazeSoft (double pan, double tilt, double rate =1.0, int bid =10, double soft =7.0);
+  int GazeSoft (const jhcMatrix& targ, double lift, double rate =1.0, int bid =10, double soft =7.0);
 
   // motion progress
   double PanErr (double pan, int abs =1) const;
   double TiltErr (double tilt, int abs =1) const;
-  double GazeErr (double pan, double tilt) const
-    {return __max(PanErr(pan, 1), TiltErr(tilt, 1));}
-  double GazeErr (const jhcMatrix& targ, double lift =0.0, int abs =1) const;
+  double GazeErr (double pan, double tilt) const;
+  double GazeErr (const jhcMatrix& targ, double lift =0.0) const;
+  double LastCmd () const;
 
 
 // PROTECTED MEMBER FUNCTIONS
@@ -124,5 +140,12 @@ protected:
 
   // motion progress
   double norm_ang (double degs) const;
+
+
+// PRIVATE MEMBER FUNCTIONS
+private:
+  // processing parameters
+  int ang_params (const char *fname);
+
 
 };

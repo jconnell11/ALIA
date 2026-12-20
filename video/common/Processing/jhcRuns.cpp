@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 1999-2020 IBM Corporation
-// Copyright 2020-2024 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -2063,6 +2063,59 @@ int jhcRuns::ExtendD2 (jhcImg& dest, const jhcImg& reg, const jhcImg& seed, int 
         d += step;
       }
     }
+  }
+  return 1;
+}
+
+
+///////////////////////////////////////////////////////////////////////////
+//                        Sensor Densification                           //
+///////////////////////////////////////////////////////////////////////////
+
+//= Ramps between ends of small vertical gaps, copies last value partway across large gaps.
+// Note: only scans in vertical direction like RampV
+
+int jhcRuns::StreakUp (jhcImg& dest, const jhcImg& src, int gap) const
+{
+  if (!dest.Valid(1) || !dest.SameFormat(src))
+    return Fatal("Bad images to jhcRuns::StreakUp");
+  if (gap <= 0)
+    return dest.CopyArr(src);
+  dest.CopyRoi(src);     
+
+  // generic ROI case
+  int x, y, j, run, v, inc, ln = dest.Line(), rw = dest.RoiW(), rh = dest.RoiH();
+  UC8 *last, *d, *d0 = dest.RoiDest();
+  const UC8 *s, *s0 = src.RoiSrc();
+
+  // scan image vertically column by column
+  for (x = rw; x > 0; x--, s0++, d0++)
+  {
+    s = s0;                  // start at bottom of next column
+    d = d0;
+    v = 0;
+    run = 0;
+    last = d;
+    for (y = rh; y > 0; y--, s += ln, d += ln)
+      if (*s == 0)                               
+        *d = ((++run <= gap) ? (UC8) v : 0);     // default streak in gap
+      else
+      {
+        // if gap small then overwrite streak with ramp
+        if ((v > 0) && (run <= gap))                   
+        {
+          inc = ((*s - v) << 16) / (run + 1);
+          v = (v << 16) + 32768;                 
+          for (j = run; j >= 0; j--, last += ln, v += inc)
+            *last = (UC8)(v >> 16);
+        }
+
+        // copy this pixel value and set up for next gap
+        v = *s;
+        *d = (UC8) v;
+        run = 0;                   
+        last = d;            // start of ramp
+      }
   }
   return 1;
 }

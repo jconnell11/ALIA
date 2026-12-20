@@ -135,13 +135,13 @@
     <ClInclude Include="..\..\video\common\Data\jhcBitMacros.h" />
     <ClInclude Include="..\..\video\common\Data\jhcImg.h" />
     <ClInclude Include="..\..\video\common\Data\jhcRoi.h" />
-    <ClInclude Include="..\..\video\common\Face\freco_nkr.h" />
     <ClInclude Include="..\..\video\common\Interface\jhcMessage.h" />
     <ClInclude Include="..\..\video\common\Interface\jprintf.h" />
     <ClInclude Include="..\..\video\common\jhcGlobal.h" />
     <ClInclude Include="..\..\video\common\jhc_conio.h" />
     <ClInclude Include="..\..\video\common\jhc_pthread.h" />
     <ClInclude Include="..\..\video\common\Processing\jhcResize.h" />
+    <ClInclude Include="freco_nkr.h" />
     <ClInclude Include="resource.h" />
   </ItemGroup>
   <ItemGroup>

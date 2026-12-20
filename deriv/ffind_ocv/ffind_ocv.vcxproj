@@ -34,7 +34,6 @@
     <ClInclude Include="..\..\video\common\Data\jhcImg.h" />
     <ClInclude Include="..\..\video\common\Data\jhcParam.h" />
     <ClInclude Include="..\..\video\common\Data\jhcRoi.h" />
-    <ClInclude Include="..\..\video\common\Face\ffind_ocv.h" />
     <ClInclude Include="..\..\video\common\Face\jhcFFind.h" />
     <ClInclude Include="..\..\video\common\Face\jhcFFindOCV.h" />
     <ClInclude Include="..\..\video\common\Interface\jhcMessage.h" />
@@ -42,6 +41,7 @@
     <ClInclude Include="..\..\video\common\Interface\jprintf.h" />
     <ClInclude Include="..\..\video\common\jhcGlobal.h" />
     <ClInclude Include="..\..\video\common\jhc_conio.h" />
+    <ClInclude Include="ffind_ocv.h" />
     <ClInclude Include="resource.h" />
   </ItemGroup>
   <ItemGroup>

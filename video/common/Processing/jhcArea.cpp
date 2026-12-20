@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 1999-2020 IBM Corporation
-// Copyright 2020-2024 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -121,16 +121,22 @@ int jhcArea::BoxAvg16X (jhcImg& dest, const jhcImg& src, int w1, int h2,
 int jhcArea::BoxAvg (jhcImg &dest, const jhcImg& src, int wid, int ht, 
                      double sc, jhcImg *vic)
 {
-  int dx = wid, dy = ((ht == 0) ? wid : ht), area = dx * dy;
+  int area, dx = wid, dy = ((ht == 0) ? wid : ht);
 
   // check arguments
   if (dest.Valid(2))
     return BoxAvg16(dest, src, wid, ht, sc);
   if ((!dest.Valid(1) && !dest.Valid(3)) || !dest.SameFormat(src))
     return Fatal("Bad images to jhcArea::BoxAvg");
-  if ((dx > src.RoiW()) || (dy > src.RoiH()))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxAvg", 
-                 dx, dy, src.RoiW(), src.RoiH());
+//  if ((dx > src.RoiW()) || (dy > src.RoiH()))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxAvg", 
+//                 dx, dy, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  dx = __min(dx, src.RoiW());            
+  dy = __min(dy, src.RoiH());
+  area = dx * dy;
 
   // special cases
   if ((dx <= 0) || (dy <= 0) || (sc <= 0.0))
@@ -682,9 +688,14 @@ int jhcArea::MaskBoxAvg (jhcImg &dest, const jhcImg& src, const jhcImg& gate, in
     return Fatal("Bad images to jhcArea::MaskBoxAvg");
   dest.CopyRoi(src);  
   dest.MergeRoi(gate);
-  if ((dx > dest.RoiW()) || (dy > dest.RoiH()))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::MaskBoxAvg", 
-                 dx, dy, dest.RoiW(), dest.RoiH());
+//  if ((dx > dest.RoiW()) || (dy > dest.RoiH()))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::MaskBoxAvg", 
+//                 dx, dy, dest.RoiW(), dest.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  dx = __min(dx, src.RoiW());            
+  dy = __min(dy, src.RoiH());
 
   // special cases
   if ((dx <= 0) || (dy <= 0))
@@ -959,9 +970,14 @@ int jhcArea::NotBoxAvg (jhcImg &dest, const jhcImg& src, int wid, int ht,
   // check arguments
   if (!dest.Valid(1) || !dest.SameFormat(src))
     return Fatal("Bad images to jhcArea::NotBoxAvg");
-  if ((dx > src.RoiW()) || (dy > src.RoiH()))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::NotBoxAvg", 
-                 dx, dy, src.RoiW(), src.RoiH());
+//  if ((dx > src.RoiW()) || (dy > src.RoiH()))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::NotBoxAvg", 
+//                 dx, dy, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  dx = __min(dx, src.RoiW());            
+  dy = __min(dy, src.RoiH());
 
   // special cases
   if ((dx <= 0) || (dy <= 0))
@@ -1226,9 +1242,14 @@ int jhcArea::NZBoxFill (jhcImg &dest, const jhcImg& src, int wid, int ht, int sa
   // check arguments
   if (!dest.Valid(1) || !dest.SameFormat(src))
     return Fatal("Bad images to jhcArea::NZBoxFill");
-  if ((dx > src.RoiW()) || (dy > src.RoiH()))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::NZBoxFill", 
-                 dx, dy, src.RoiW(), src.RoiH());
+//  if ((dx > src.RoiW()) || (dy > src.RoiH()))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::NZBoxFill", 
+//                 dx, dy, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  dx = __min(dx, src.RoiW());            
+  dy = __min(dy, src.RoiH());
 
   // special cases
   if ((dx <= 0) || (dy <= 0))
@@ -1687,14 +1708,20 @@ int jhcArea::LocalAGC (jhcImg& dest, const jhcImg& src, int wid, double sc, int 
 
 int jhcArea::BoxStd (jhcImg &dest, const jhcImg& src, int wid, int ht, double sc) 
 {
-  int dx = wid, dy = ((ht == 0) ? wid : ht), area = dx * dy;
+  int area, dx = wid, dy = ((ht == 0) ? wid : ht);
 
   // check arguments
   if (!dest.Valid(1) || !dest.SameFormat(src))
     return Fatal("Bad images to jhcArea::BoxStd");
-  if ((dx > src.RoiW()) || (dy > src.RoiH()))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxStd", 
-                 dx, dy, src.RoiW(), src.RoiH());
+//  if ((dx > src.RoiW()) || (dy > src.RoiH()))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxStd", 
+//                 dx, dy, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  dx = __min(dx, src.RoiW());            
+  dy = __min(dy, src.RoiH());
+  area = dx * dy;
 
   // special cases
   if ((dx <= 0) || (dy <= 0) || (sc <= 0.0))
@@ -1924,14 +1951,20 @@ val = (UL32)(nsc * sqrt(fval) + 0.5);
 int jhcArea::BoxAvgStd (jhcImg &avg, jhcImg& std, const jhcImg& src, 
                         int wid, int ht, double dsc)
 {
-  int dx = wid, dy = ((ht == 0) ? wid : ht), area = dx * dy;
+  int area, dx = wid, dy = ((ht == 0) ? wid : ht);
 
   // check arguments
   if (!src.Valid(1) || !src.SameFormat(avg) || !src.SameFormat(std))
     return Fatal("Bad images to jhcArea::BoxAvgStd");
-  if ((dx > src.RoiW()) || (dy > src.RoiH()))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxAvgStd", 
-                 dx, dy, src.RoiW(), src.RoiH());
+//  if ((dx > src.RoiW()) || (dy > src.RoiH()))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxAvgStd", 
+//                 dx, dy, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  dx = __min(dx, src.RoiW());            
+  dy = __min(dy, src.RoiH());
+  area = dx * dy;
 
   // special cases
   if ((dx <= 0) || (dy <= 0) || (dsc <= 0.0))
@@ -2161,14 +2194,20 @@ int jhcArea::BoxAvgStd (jhcImg &avg, jhcImg& std, const jhcImg& src,
 int jhcArea::BoxAvgInv (jhcImg &avg, jhcImg& isd, const jhcImg& src, 
                         int wid, int ht, double dsc)
 {
-  int dx = wid, dy = ((ht == 0) ? wid : ht), area = dx * dy;
+  int area, dx = wid, dy = ((ht == 0) ? wid : ht);
 
   // check arguments
   if (!src.Valid(1) || !src.SameFormat(avg) || !src.SameFormat(isd))
     return Fatal("Bad images to jhcArea::BoxAvgInv");
-  if ((dx > src.RoiW()) || (dy > src.RoiH()))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxAvgInv", 
-                 dx, dy, src.RoiW(), src.RoiH());
+//  if ((dx > src.RoiW()) || (dy > src.RoiH()))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxAvgInv", 
+//                 dx, dy, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  dx = __min(dx, src.RoiW());            
+  dy = __min(dy, src.RoiH());
+  area = dx * dy;
 
   // special cases
   if ((dx <= 0) || (dy <= 0) || (dsc <= 0.0))
@@ -2402,15 +2441,21 @@ int jhcArea::BoxAvgInv (jhcImg &avg, jhcImg& isd, const jhcImg& src,
 
 int jhcArea::DBoxAvg (jhcImg &dest, const jhcImg& src, int w1, int h2, double sc)
 {
-  int d1z = w1, d2z = ((h2 == 0) ? w1 : h2), area = d1z * d2z;
+  int area, d1z = w1, d2z = ((h2 == 0) ? w1 : h2);
   int sz = __min(src.RoiW(), src.RoiH());
 
   // check arguments
   if (!dest.Valid(1) || !dest.SameFormat(src))
     return Fatal("Bad images to jhcArea::DBoxAvg");
-  if ((d1z >= sz) || (d2z >= sz))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::DBoxAvg", 
-                 d1z, d2z, src.RoiW(), src.RoiH());
+//  if ((d1z >= sz) || (d2z >= sz))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::DBoxAvg", 
+//                 d1z, d2z, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  d1z = __min(d1z, sz - 1);            
+  d2z = __min(d2z, sz - 1);
+  area = d1z * d2z;
 
   // special cases
   if ((d1z <= 0) || (d2z <= 0) || (sc <= 0.0))
@@ -2814,15 +2859,21 @@ int jhcArea::DBoxAvg (jhcImg &dest, const jhcImg& src, int w1, int h2, double sc
 int jhcArea::DBoxAvgStd (jhcImg &avg, jhcImg& std, const jhcImg& src, 
                          int w1, int h2, double dsc)
 {
-  int d1z = w1, d2z = ((h2 == 0) ? w1 : h2), area = d1z * d2z;
+  int area, d1z = w1, d2z = ((h2 == 0) ? w1 : h2);
   int sz = __min(src.RoiW(), src.RoiH());
 
   // check arguments
   if (!src.Valid(1) || !src.SameFormat(avg) || !src.SameFormat(std))
     return Fatal("Bad images to jhcArea::DBoxAvgStd");
-  if ((d1z >= sz) || (d2z >= sz))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::DBoxAvgStd", 
-                 d1z, d2z, src.RoiW(), src.RoiH());
+//  if ((d1z >= sz) || (d2z >= sz))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::DBoxAvgStd", 
+//                 d1z, d2z, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  d1z = __min(d1z, sz - 1);            
+  d2z = __min(d2z, sz - 1);
+  area = d1z * d2z;
 
   // special cases
   if ((d1z <= 0) || (d2z <= 0) || (dsc <= 0.0))
@@ -3361,15 +3412,21 @@ int jhcArea::DBoxAvgStd (jhcImg &avg, jhcImg& std, const jhcImg& src,
 int jhcArea::DBoxAvgInv (jhcImg &avg, jhcImg& std, const jhcImg& src, 
                          int w1, int h2, double dsc)
 {
-  int d1z = w1, d2z = ((h2 == 0) ? w1 : h2), area = d1z * d2z;
+  int area, d1z = w1, d2z = ((h2 == 0) ? w1 : h2);
   int sz = __min(src.RoiW(), src.RoiH());
 
   // check arguments 
   if (!src.Valid(1) || !src.SameFormat(avg) || !src.SameFormat(std))
     return Fatal("Bad images to jhcArea::DBoxAvgInv");
-  if ((d1z >= sz) || (d2z >= sz))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::DBoxAvgInv", 
-                 d1z, d2z, src.RoiW(), src.RoiH());
+//  if ((d1z >= sz) || (d2z >= sz))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::DBoxAvgInv", 
+//                 d1z, d2z, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  d1z = __min(d1z, sz - 1);            
+  d2z = __min(d2z, sz - 1);
+  area = d1z * d2z;
 
   // special cases
   if ((d1z <= 0) || (d2z <= 0) || (dsc <= 0.0))
@@ -3910,14 +3967,20 @@ int jhcArea::DBoxAvgInv (jhcImg &avg, jhcImg& std, const jhcImg& src,
 
 int jhcArea::BoxAvg16 (jhcImg &dest, const jhcImg& src, int wid, int ht, double sc)
 {
-  int dx = wid, dy = ((ht == 0) ? wid : ht), area = dx * dy;
+  int area, dx = wid, dy = ((ht == 0) ? wid : ht);
 
   // check arguments
   if (!dest.Valid(2) && !dest.SameFormat(src))
     return Fatal("Bad images to jhcArea::BoxAvg16");
-  if ((dx > src.RoiW()) || (dy > src.RoiH()))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxAvg16", 
-                 dx, dy, src.RoiW(), src.RoiH());
+//  if ((dx > src.RoiW()) || (dy > src.RoiH()))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxAvg16", 
+//                 dx, dy, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  dx = __min(dx, src.RoiW());            
+  dy = __min(dy, src.RoiH());
+  area = dx * dy;
 
   // special cases
   if ((dx <= 0) || (dy <= 0) || (sc <= 0.0))
@@ -4075,15 +4138,21 @@ int jhcArea::BoxAvg16 (jhcImg &dest, const jhcImg& src, int wid, int ht, double 
 
 int jhcArea::DBoxAvg16 (jhcImg &dest, const jhcImg& src, int w1, int h2, double sc)
 {
-  int d1z = w1, d2z = ((h2 == 0) ? w1 : h2), area = d1z * d2z;
+  int area, d1z = w1, d2z = ((h2 == 0) ? w1 : h2);
   int sz = __min(src.RoiW(), src.RoiH());
 
   // check arguments
   if (!dest.Valid(2) || !dest.SameFormat(src))
     return Fatal("Bad images to jhcArea::DBoxAvg16");
-  if ((d1z >= sz) || (d2z >= sz))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::DBoxAvg16", 
-                 d1z, d2z, src.RoiW(), src.RoiH());
+//  if ((d1z >= sz) || (d2z >= sz))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::DBoxAvg16", 
+//                 d1z, d2z, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  d1z = __min(d1z, sz - 1);            
+  d2z = __min(d2z, sz - 1);
+  area = d1z * d2z;
 
   // special cases
   if ((d1z <= 0) || (d2z <= 0) || (sc <= 0.0))
@@ -4530,9 +4599,14 @@ int jhcArea::BoxMax (jhcImg& dest, const jhcImg& src, int wid, int ht)
   // check arguments 
   if (!dest.Valid(1) || !dest.SameFormat(src))
     return Fatal("Bad images to jhcArea::BoxMax");
-  if ((dx > src.RoiW()) || (dy > src.RoiH()))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxMax", 
-                 dx, dy, src.RoiW(), src.RoiH());
+//  if ((dx > src.RoiW()) || (dy > src.RoiH()))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxMax", 
+//                 dx, dy, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  dx = __min(dx, src.RoiW());            
+  dy = __min(dy, src.RoiH());
    
   // special cases
   if ((dx <= 0) || (dy <= 0))
@@ -4719,9 +4793,14 @@ int jhcArea::BoxMin (jhcImg& dest, const jhcImg& src, int wid, int ht)
   // check arguments
   if (!dest.Valid(1) || !dest.SameFormat(src))
     return Fatal("Bad images to jhcArea::BoxMin");
-  if ((dx > src.RoiW()) || (dy > src.RoiH()))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxMin", 
-                 dx, dy, src.RoiW(), src.RoiH());
+//  if ((dx > src.RoiW()) || (dy > src.RoiH()))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxMin", 
+//                 dx, dy, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  dx = __min(dx, src.RoiW());            
+  dy = __min(dy, src.RoiH());
 
   // special cases
   if ((dx <= 0) || (dy <= 0))
@@ -4909,9 +4988,14 @@ int jhcArea::BoxMin16 (jhcImg& dest, const jhcImg& src, int wid, int ht)
   // check arguments
   if (!dest.Valid(2) || !dest.SameFormat(src))
     return Fatal("Bad images to jhcArea::BoxMin16");
-  if ((dx > src.RoiW()) || (dy > src.RoiH()))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxMin16", 
-                 dx, dy, src.RoiW(), src.RoiH());
+//  if ((dx > src.RoiW()) || (dy > src.RoiH()))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxMin16", 
+//                 dx, dy, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  dx = __min(dx, src.RoiW());            
+  dy = __min(dy, src.RoiH());
 
   // special cases
   if ((dx <= 0) || (dy <= 0))
@@ -5127,14 +5211,20 @@ int jhcArea::BoxMin16 (jhcImg& dest, const jhcImg& src, int wid, int ht)
 
 int jhcArea::BoxFracOver (jhcImg& dest, const jhcImg& src, int wid, int ht, double frac)
 {
-  int dx = wid, dy = ((ht == 0) ? wid : ht), area = dx * dy;
+  int area, dx = wid, dy = ((ht == 0) ? wid : ht);
 
   // check arguments
   if (!dest.Valid(1) || !dest.SameFormat(src) || dest.SameImg(src))
     return Fatal("Bad images to jhcArea::BoxFracOver");
-  if ((dx > src.RoiW()) || (dy > src.RoiH()))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxFracOver", 
-                 dx, dy, src.RoiW(), src.RoiH());
+//  if ((dx > src.RoiW()) || (dy > src.RoiH()))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxFracOver", 
+//                 dx, dy, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  dx = __min(dx, src.RoiW());            
+  dy = __min(dy, src.RoiH());
+  area = dx * dy;
 
   // special cases
   if ((dx <= 0) || (dy <= 0) || (area <= 1) || (area > 65535))
@@ -5338,14 +5428,20 @@ void jhcArea::mid_cut_dn (int& cut, int& under, const US16 *hist, int th) const
 
 int jhcArea::BoxRankLin (jhcImg& dest, const jhcImg& src, int wid, int ht, double frac)
 {
-  int dx = wid, dy = ((ht == 0) ? wid : ht), area = dx * dy;
+  int area, dx = wid, dy = ((ht == 0) ? wid : ht);
 
   // check arguments
   if (!dest.Valid(1) || !dest.SameFormat(src) || dest.SameImg(src))
     return Fatal("Bad images to jhcArea::BoxRankLin");
-  if ((dx > src.RoiW()) || (dy > src.RoiH()))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxRankLin", 
-                 dx, dy, src.RoiW(), src.RoiH());
+//  if ((dx > src.RoiW()) || (dy > src.RoiH()))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::BoxRankLin", 
+//                 dx, dy, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  dx = __min(dx, src.RoiW());            
+  dy = __min(dy, src.RoiH());
+  area = dx * dy;
 
   // special cases 
   if ((dx <= 0) || (dy <= 0) || (area <= 1) || (area > 65535))
@@ -5414,14 +5510,20 @@ int jhcArea::BoxMedian (jhcImg& dest, const jhcImg& src, int sc)
 
 int jhcArea::NZBoxRankLin (jhcImg& dest, const jhcImg& src, int wid, int ht, double frac)
 {
-  int dx = wid, dy = ((ht == 0) ? wid : ht), area = dx * dy;
+  int area, dx = wid, dy = ((ht == 0) ? wid : ht);
 
   // check arguments
   if (!dest.Valid(1) || !dest.SameFormat(src) || dest.SameImg(src))
     return Fatal("Bad images to jhcArea::NZBoxRankLin");
-  if ((dx > src.RoiW()) || (dy > src.RoiH()))
-    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::NZBoxRankLin", 
-                 dx, dy, src.RoiW(), src.RoiH());
+//  if ((dx > src.RoiW()) || (dy > src.RoiH()))
+//    return Fatal("Mask too big (%d %d) vs. (%d %d) in jhcArea::NZBoxRankLin", 
+//                 dx, dy, src.RoiW(), src.RoiH());
+
+  // HACK - but many unexpected errors without this!
+  // seems better than over-emphasizing edge pixels
+  dx = __min(dx, src.RoiW());            
+  dy = __min(dy, src.RoiH());
+  area = dx * dy;
 
   // special cases
   if ((dx <= 0) || (dy <= 0) || (area <= 1) || (area > 65535))

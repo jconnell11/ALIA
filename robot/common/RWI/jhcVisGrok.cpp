@@ -59,20 +59,22 @@ jhcVisGrok::jhcVisGrok ()
   rflen = 525.0;
   rsc = 0.9659; 
 
-  // connect head tracker to other pieces
-  fn.Bind(&s3);
-  tk.Bind(&s3);
-
   // no body yet
   clr_ptrs();
 
+  // assume depth-based person finding
+  ohd = &fn;                                                     // always
+  ppl = &fn;
+
+  // configure overhead depth-based map
+  fn.SetMap(144.0, 144.0, 72.0, 0.0, -2.0, 84.0, 0.3, 0.0);      // 12' wide x 12' front
+
   // change some head finder/tracker defaults
-  s3.SetMap(144.0, 144.0, 72.0, 0.0, -2.0, 84.0, 0.3, 0.0);      // 12' wide x 12' front
-  s3.ch = 30.0;                                                  // allow seated
-  s3.h0 = 40.0;
-  s3.ring = 200.0;                                               // long range okay (16.7')
-  s3.edn = 5.0;
-  s3.dbg = 0;
+  fn.ch = 30.0;                                                  // allow seated
+  fn.h0 = 40.0;
+  fn.ring = 200.0;                                               // long range okay (16.7')
+  fn.edn = 5.0;
+  fn.dbg = 0;
 
   // change some face finder/gaze defaults
   fn.xsh = 0.4;                                                  // big search box
@@ -166,8 +168,9 @@ int jhcVisGrok::cam_params (const char *fname)
   ps->NextSpecF( &cf0,   525.0, "Raw focal length (pels)");
   ps->NextSpecF( &cr2,     0.0, "R^2 warping coef");
   ps->NextSpecF( &cr4,     0.0, "R^4 warping coef");
-  ps->NextSpecF( &cmag,    1.0, "Final magnification");
+  ps->NextSpecF( &cr6,     0.0, "R^6 warping coef");
 
+  ps->NextSpecF( &cmag,    1.0, "Final magnification");
   ps->NextSpec4( &cenh,    2,   "Enhance (none, cont, hue)");
   ok = ps->LoadDefs(fname);
   ps->RevertAll();
@@ -186,6 +189,8 @@ int jhcVisGrok::pad_params (const char *fname)
   ps->NextSpecF( &lpad, 1.5, "Block near lift joint (in)");
   ps->NextSpecF( &hpad, 2.0, "Block near hand base (in)");
   ps->NextSpecF( &fpad, 3.0, "Block near fingertips (in)");
+  ps->Skip();
+  ps->NextSpecF( &tuck, 5.0, "Retain tuck (deg) dist (-in)\n");
   ok = ps->LoadDefs(fname);
   ps->RevertAll();
   return ok;
@@ -251,7 +256,7 @@ int jhcVisGrok::auto_params (const char *fname)
   ps->NextSpec4( &mbid, 50,   "Motion seeking bid");
   ps->NextSpec4( &sbid, 45,   "Sound seeking bid");        // 0 = disabled
   ps->NextSpec4( &rbid, 40,   "Center restore bid");
-  ps->Skip();
+  ps->NextSpecF( &ctrl,  5.0, "Delay after busy (sec)");
 
   ps->NextSpecF( &tip,  10.0, "Off-balance tip (deg)");    // 0 = disabled
   ps->NextSpecF( &back,  2.0, "Balance restore (sec)");    
@@ -279,17 +284,28 @@ int jhcVisGrok::Defaults (const char *fname)
 {
   int ok = 1;
 
+  // load parameters for self
   ok &= rng_params(fname);
   ok &= cam_params(fname);
   ok &= pad_params(fname);
   ok &= vis_params(fname);
   ok &= sacc_params(fname);
   ok &= auto_params(fname);
-  ok &= fn.Defaults(fname);      // does s3 also
+
+  // load parameters for components
+  ok &= dt.Defaults(fname);
+  ok &= fn.Defaults(fname);      
   ok &= nav.Defaults(fname);
   ok &= sobj.Defaults(fname);
   ok &= tab.Defaults(fname);
   ok &= mot.Defaults(fname);
+
+  // set up for depth or color person finding (as soon as possible)
+  if (dt.Enabled())
+    ppl = (jhcPeople *) &dt;
+  else
+    ppl = (jhcPeople *) &fn;
+  tk.Bind(ppl, ohd);
   return ok;
 }
 
@@ -300,13 +316,17 @@ int jhcVisGrok::SaveVals (const char *fname)
 {
   int ok = 1;
 
+  // save parameters for self
   ok &= rps.SaveVals(fname);
   ok &= cps.SaveVals(fname);
   ok &= pps.SaveVals(fname);
   ok &= vps.SaveVals(fname);
   ok &= sps.SaveVals(fname);
   ok &= aps.SaveVals(fname);
-  ok &= fn.SaveVals(fname);      // does s3 also
+
+  // save parameters for components
+  ok &= dt.SaveVals(fname);
+  ok &= fn.SaveVals(fname);      
   ok &= nav.SaveVals(fname);
   ok &= sobj.SaveVals(fname);
   ok &= tab.SaveVals(fname);
@@ -340,13 +360,13 @@ void jhcVisGrok::Reset (int rob, int behaviors, int choke)
   nav.SetCamFix(0, rp0, rt0, rr0);
   sobj.SrcSize(640, 480, rflen, rsc);
   sobj.SetCamFix(0, rp0, rt0, rr0);
-  s3.SetSize(640, 480, 0, rflen, rsc);
-  s3.SetCamFix(0, rp0, rt0, rr0);
+  fn.SetSize(640, 480, 0, rflen, rsc);
+  fn.SetCamFix(0, rp0, rt0, rr0);
 
   // configure color camera undistortion
   flat.SetSize(640, 480, 3);
   cw.InitSize(640, 480, 3);
-  cflen = cw.Flatten5(cmx, cmy, cf0, cr2, cr4, cmag);
+  cflen = cw.Flatten6(cmx, cmy, cf0, cr2, cr4, cr6, cmag);
 
   // set color camera warping and focal length 
   sobj.AltFlen(0, cflen, 1.0);
@@ -356,11 +376,11 @@ void jhcVisGrok::Reset (int rob, int behaviors, int choke)
   mot.SetSize(640, 480, cflen);
 
   // reset vision components
-  s3.Reset();
+  dt.Reset(cflen, 640, 480);
   fn.Reset(0);
   nav.Reset();
   sobj.Reset();
-  tab.SetSize(s3.map);
+  tab.SetSize(ohd->Map());
   tab.Reset();
 
   // make default status images
@@ -370,7 +390,7 @@ void jhcVisGrok::Reset (int rob, int behaviors, int choke)
   nav_img();
 
   // what to do about short depths
-  s3.choke   = choke;
+  fn.choke   = choke;
   nav.choke  = choke;
   sobj.choke = choke;
 
@@ -388,6 +408,7 @@ void jhcVisGrok::Reset (int rob, int behaviors, int choke)
   // navigation goal and FSM
   act = 0;
   feet = 0;
+  attend = 0;
   ahead = jms_now();
 
   // default finger separation
@@ -417,7 +438,7 @@ int jhcVisGrok::Update (int voice, UL32 resume)
   if (body->RngReady() >= 2)
   {
     // undo lens distortion
-    if ((cr2 != 0.0) || (cr4 != 0.0) || (cmag != 1.0))
+    if ((cr2 != 0.0) || (cr4 != 0.0) || (cr6 != 0.0) || (cmag != 1.0))
       cw.Warp(flat, *raw);      
     else           
       src = raw;
@@ -480,11 +501,13 @@ jtimer(3, "body_update");
     arm->JawOpen(finger_sep());        
 
   // do not erase any objects if arm is extended (can occlude)
-  if (arm->TuckErr() > 5.0)
+  if ((tuck > 0.0) && (arm->TuckErr() > tuck))
     sobj.RetainAll();
+  else if (tuck < 0.0)
+    sobj.RetainDist(-tuck);
 
   // use old person map to guess table height for this cycle (many threads need)
-  sobj.ztab = tab.PickPlane(s3.map, s3.IPP(), s3.HMIN(), s3.HMAX());
+  sobj.ztab = tab.PickPlane(ohd->Map(), 1.0 / ohd->PPI(), ohd->HMIN(), ohd->HMAX());
 jtimer_x(3);
 }
 
@@ -500,7 +523,7 @@ void jhcVisGrok::umwelt ()
     return;
   body->RngPose(pos, dir, zadj);          
 
-  // find support SURFACE as a target in old map (s3 in other thread)
+  // find support SURFACE as a target in old map (ohd from other thread)
 jtimer(4, "find table (bg1)");
   if (first > 0)
     first--;
@@ -544,7 +567,7 @@ jtimer_x(6);
 
 void jhcVisGrok::umwelt3 ()
 {
-  jhcMatrix cp(4), cd(4), vp(4), vd(4);
+  jhcMatrix cp(4), cd(4), vp(4), vd(4);          // c* = rng, v* = col
 
   // needs depth data
   if (body->RngReady() <= 0)
@@ -554,13 +577,16 @@ jtimer(7, "find people (bg3)");
   // color camera choices for face analysis + debugging
   body->RngPose(cp, cd, zadj);
   body->ColPose(vp, vd, zadj);
-  fn.SetFront(0, vp, vd, cp, cd);
+  ohd->MapPose(vp, vd, cp, cd);
 
   // find new person locations based on current camera pose
   adjust_heads();
-  fn.SetCam(cp, cd);
+  ppl->DudePose(vp, vd, cp, cd);
   if ((ign <= 0) || (body->RngStatic() >= ign))  // was !neck->Saccade()
-    fn.Analyze(*col, *rng);
+  {
+    ohd->MapBuild(*rng);
+    ppl->DudeAnalyze(*col, *rng);
+  }
 jtimer_x(7);
 }
 
@@ -577,9 +603,9 @@ void jhcVisGrok::umwelt4 ()
 
 jtimer(8, "navigation (bg4)");
   // update NAVIGATION map
-  body->RngPose(pos, dir);             // no height adjustment
+  body->RngPose(pos, dir);                       // no height adjustment
   nav.AdjustMaps(base->StepFwd(), base->StepLeft(), base->StepTurn());
-  if (body->RngStatic() > 0.015)       // roughly 3 frames
+  if ((ign <= 0) || (body->RngStatic() > ign))   // needs roughly 3 frames
     nav.RefineMaps(*rng, pos, dir);
   else
     nav.RefreshBody();              
@@ -609,8 +635,9 @@ jtimer(9, "body_issue");
   assert_servo();
   assert_explore();
 
-  // subconcious behaviors
-  assert_gaze();
+  // subconcious behaviors (-1 = normal images + auto gaze)
+  if (probe <= 0)
+    assert_gaze();
   assert_tip();
 
   // start actuator cmds and get new images (possibly time-intensive)
@@ -681,34 +708,33 @@ double jhcVisGrok::finger_sep ()
 
 void jhcVisGrok::adjust_heads ()
 {
-  jhcBodyData *p;
+  jhcMatrix hd(4);
   double p0, t0, perr, terr, ht = lift->Height();
-  int i, n = s3.PersonLim(1);
+  int i, n = ppl->NumPeople();
 
   // consider each potential person track 
   for (i = 0; i < n; i++)
   {
     // check for valid person 
-    p = &(s3.dude[i]);
-    if (p->TrackID() <= 0)
+    if (ppl->HeadXYZ(hd, i) <= 0)
       continue;
 
     // adjust head for base motion (ignores hands)
-    base->AdjustTarget(*p);
-    if (p->PlaneVec3() > lost)
+    base->AdjustTarget(hd);
+    ppl->SetXYZ(i, hd);
+    if (hd.PlaneVec3() > lost)
     {
-      p->vis = 1;                      // allow erasure of far heads
+      ppl->SetVis(i, 1);               // allow erasure of far heads
       return;
     }
 
     // determine if head should have been matchable (allows erasure)
-    neck->AimFor(p0, t0, *p, ht);
+    neck->AimFor(p0, t0, hd, ht);
     perr = neck->PanErr(p0, 0); 
     terr = neck->TiltErr(t0, 0); 
+    ppl->SetVis(i, 0);
     if ((perr >= -lvis) && (perr <= rvis) && (terr >= -bvis) && (terr <= tvis))
-      p->vis = 1;
-    else 
-      p->vis = 0;
+      ppl->SetVis(i, 1);
   }
 }
 
@@ -744,22 +770,21 @@ int jhcVisGrok::ClosestFace (double front, int cnt) const
 {
   jhcMatrix pos(4);
   double dx, dy, d2, best;
-  int i, n = s3.PersonLim(), win = -1;
+  int i, n = ppl->NumPeople(), win = -1;
 
   for (i = 0; i < n; i++)
-    if (s3.PersonOK(i) && s3.Visible(i))
-      if (fn.FaceCnt(i) >= cnt)
+    if (ppl->Okay(i) && ppl->Visible(i) && (ppl->FaceCnt(i) >= cnt))
+    {
+      ppl->HeadXYZ(pos, i);
+      dx = pos.X();
+      dy = pos.Y() - front;
+      d2 = dx * dx + dy * dy;
+      if ((win < 0) || (d2 < best))
       {
-        s3.Head(pos, i);
-        dx = pos.X();
-        dy = pos.Y() - front;
-        d2 = dx * dx + dy * dy;
-        if ((win < 0) || (d2 < best))
-        {
-          win = i;
-          best = d2;
-        }
+        win = i;
+        best = d2;
       }
+    }
   return win;
 }
 
@@ -773,14 +798,14 @@ int jhcVisGrok::HeadAlong (jhcMatrix& head, double aim, double dev) const
 {
   jhcMatrix pos(4);
   double off, best;
-  int i, n = s3.PersonLim(), win = -1;
+  int i, n = ppl->NumPeople(), win = -1;
 
   if (mic == NULL)
     return -1;
   for (i = 0; i < n; i++)
-    if (s3.PersonOK(i) && s3.Visible(i))
+    if (ppl->Okay(i) && ppl->Visible(i))
     {
-      s3.Head(pos, i);
+      ppl->HeadXYZ(pos, i);
       off = fabs(mic->OffsetAng(pos, aim));
       if ((win < 0) || (off < best))
       {
@@ -822,7 +847,7 @@ int jhcVisGrok::WatchPerson (int id, double blim, int bid)
 
 void jhcVisGrok::assert_watch ()
 {
-  const jhcMatrix *targ;
+  jhcMatrix targ(4);
   double ang, horizon = 120.0, crane = 120.0;
   int bid = __max(10, wlock);
  
@@ -830,18 +855,18 @@ void jhcVisGrok::assert_watch ()
     return;
 
   // see if most recently selected person is still close enough
-  if ((targ = s3.GetID(wwin)) != NULL)
-    if (targ->PlaneVec3() <= horizon)
+  if (ppl->HeadXYZ(targ, ppl->Track(wwin)) > 0)
+    if (targ.PlaneVec3() <= horizon)
     {
       // make sure that the person is in the visible zone
-      ang = targ->PanVec3() - 90.0;
+      ang = targ.PanVec3() - 90.0;
       if (ang <= -180.0)
         ang += 360.0;
       else if (ang > 180.0)
         ang -= 360.0;
       if (fabs(ang) <= crane)
       {
-        OrientToward(targ, wlim, bid);
+        OrientToward(&targ, wlim, bid);
         wlock = 0;                               // allow override
         wlim = 0.0;
         return;                                  // preserve default wwin 
@@ -877,11 +902,11 @@ void jhcVisGrok::OrientToward (const jhcMatrix *targ, double blim, int bid)
 
 double jhcVisGrok::PersonErr (int id) const
 {
-  const jhcMatrix *targ;
+  jhcMatrix targ(4);
 
-  if ((targ = s3.GetID(id)) == NULL)
+  if (ppl->HeadXYZ(targ, ppl->Track(id)) <= 0)
     return -1.0;
-  return neck->GazeErr(*targ, lift->Height());
+  return neck->GazeErr(targ, lift->Height());
 }
 
 
@@ -1040,6 +1065,8 @@ void jhcVisGrok::assert_scan ()
     return;
   if (jms_elapsed(ahead) < cruise)               // not time to check yet
     return;
+  if (attend++ <= 0)
+    jprintf("  |- Road %d: (0.0 %3.1f)\n", bid, road);
 
   // force robot to look straight ahead
   if ((neck->GazeErr(0.0, road) > gtol) || 
@@ -1049,7 +1076,9 @@ void jhcVisGrok::assert_scan ()
     base->TurnTarget(0.0, 0.0, bid);             // in case circling 
     return;
   }
+  jprintf("  |- Road %d: (%3.1f %3.1f) = final\n", bid, neck->Pan(), neck->Tilt());
   ahead = jms_now();                             // reset cycle timer
+  attend = 0;
 }
 
 
@@ -1068,7 +1097,7 @@ int jhcVisGrok::quick_survey (int bid)
 {
   double p[4] = {-sacp, -sacp2, sacp2, sacp};
   double t[4] = { sact,  sact2, sact2, sact}; 
-  double pan, tilt, gtol = 1.0, ttol = 5.0;        // gtol was 3
+  double pan, tilt, gtol = 1.0, ttol = 5.0;                    // gtol was 3
   double odet2 = 2.0 * (ign + tcyc * sobj.Born());            
 
   // check if constrained movement or unknown doormat area
@@ -1077,6 +1106,7 @@ int jhcVisGrok::quick_survey (int bid)
     if (!nav.Tight(hem) && !nav.Blind(umat))
       return 0;
     feet = 1;                                      // start scan
+    jprintf("  |- Survey %d: (%3.1f %3.1f) step 1\n", bid, p[0], t[0]);
   }
 
   // force rapid sequence of 4 fixations on nearby floor
@@ -1091,7 +1121,9 @@ int jhcVisGrok::quick_survey (int bid)
       neck->GazeTarget(pan, tilt, 1.0, bid);       // was sp = -1.5 then 0.5
       return 1;
     }
+    jprintf("  |- Survey %d: (%3.1f %3.1f) step %d = final\n", bid, neck->Pan(), neck->Tilt(), feet);
     feet++;                                        // next scan position
+    jprintf("  |- Survey %d: (%3.1f %3.1f) step %d\n", bid, p[feet - 1], t[feet - 1], feet);
   }
 
   // check if still blocked right after scan
@@ -1137,9 +1169,11 @@ void jhcVisGrok::assert_gaze ()
   double p, t, ht = lift->Height(), gsp = 0.5, soft = 15.0;
   int iw = col->XDim(), ih = col->YDim();
 
+  if (neck->LastCmd() < ctrl)                              // only if idle for a while
+    return;
   if ((mbid > 0) && mot.Interest(p, t))                    // twitchy fingers
     neck->GazeSoft(p, t, gsp, mbid, soft);
-  if ((pbid > 0) && fn.Interest(xyz, iw, ih))              // track face
+  if ((pbid > 0) && ppl->Interest(xyz, iw, ih))            // track face
     neck->GazeSoft(xyz, ht, gsp, pbid, soft);
   if ((obid > 0) && sobj.Interest(xyz, iw, ih))            // track object
     neck->GazeSoft(xyz, ht, gsp, obid, soft);
@@ -1172,12 +1206,11 @@ void jhcVisGrok::assert_tip ()
   // compute deviation from gravity vector and planar direction of "up" hill
   dev = R2D *  acos(cp * cr);
   azm = R2D * atan2(cp * sr, -sp);
-//printf("pitch %3.1f, roll %3.1f -> dev %3.1f @ azm %3.1f\n", body->Pitch(), body->Roll(), dev, azm);
 
   // if non-level for significant time initiate back-and-turn maneuver
   if (dev >= tip)
   {
-printf("  off-balance !\n");
+jprintf("  off-balance !\n");
     esc0  = jms_now();
     esc_t = base->TurnGoal((azm > 0.0) ? 90.0 : -90.0);
     esc_m = base->MoveGoal(-12.0);
@@ -1190,7 +1223,7 @@ printf("  off-balance !\n");
     esc0 = 0;
   else
   {
-printf("  -> back and turn %3.1f (move err %3.1f)\n", jms_elapsed(esc0), base->Travel() - esc_m);
+jprintf("  -> back and turn %3.1f (move err %3.1f)\n", jms_elapsed(esc0), base->Travel() - esc_m);
     base->TurnTarget(esc_t, 0.7, bid);
     base->MoveTarget(esc_m, 1.0, bid);
   }
@@ -1200,6 +1233,88 @@ printf("  -> back and turn %3.1f (move err %3.1f)\n", jms_elapsed(esc0), base->T
 ///////////////////////////////////////////////////////////////////////////
 //                              User Images                              //
 ///////////////////////////////////////////////////////////////////////////
+
+//= Set type of information to display in debugging images.
+// can be short description "mask" or old number "15" (as string)
+// negative value ("-17") or prefix ("+obj") allows autonomous attention
+// desc[] needs to remain consistent with JGR_DBG enumeration
+
+void jhcVisGrok::Debug (const char *show)
+{
+  char desc[JGR_MAX][20] = {"none",  "map", 
+                            "depth", "pht",   "floor", 
+                            "odev",  "objs",  "oht",   "box",    "mask", "deposit",
+                            "fht",   "fdev",  "obsts", "travel",
+                            "dudes", "heads", "gaze",
+                            "sound", "motion"};
+  const char *key = show;
+  int neg = 0;
+
+  // default to nothing at all
+  probe = 0;
+  if ((show == NULL) || (*show == '\0'))
+    return;
+
+  // possibly convert old style number (incl. negative)
+  if (sscanf_s(show, "%d", &probe) == 1)
+    return;
+
+  // convert from description (with prefix) to number
+  if (*show == '+')
+  {
+    key = show + 1;
+    neg = 1;
+  }
+  for (probe = 0; probe < JGR_MAX; probe++)
+    if (strstr(desc[probe], key) != NULL)
+    {
+      if (neg > 0)
+        probe = -probe;
+      return;
+    }
+  probe = JGR_MAP;           // default if not understood
+  list_modes();
+}
+
+
+//= Describe valid debugging argument strings. 
+
+void jhcVisGrok::list_modes () const
+{
+  printf("\x1b[1;33m");
+  printf("\n");
+  printf("Invalid debugging argument, use one of:\n");
+  printf("\n");
+  printf("  none = nothing displayed\n");
+  printf("  map  = integrated navigation overhead map\n");
+  printf("\n");
+  printf("  depth = front-facing monochrome depth\n"); 
+  printf("  pht   = person overhead height map\n"); 
+  printf("  floor = floor pixel offset graph\n");
+  printf("\n");
+  printf("  odev    = object deviations from flat\n");
+  printf("  objs    = discrete objects and table\n");
+  printf("  oht     = object overhead height map\n");
+  printf("  box     = forward range with object boxes\n");
+  printf("  mask    = object mask, dims, and colors\n");
+  printf("  deposit = table location for object deposit\n");
+  printf("\n");
+  printf("  fht    = current near floor heights\n");
+  printf("  fdev   = deviations from planar floor\n");
+  printf("  obsts  = current obstacle classification\n");
+  printf("  travel = traversable regions + sensors\n");
+  printf("\n");
+  printf("  dude = potential people over min height\n"); 
+  printf("  head = person head and shoulders\n");
+  printf("  gaze = person gaze direction\n");
+  printf("\n");
+  printf("  sound  = sound direction wrt heads\n");
+  printf("  motion = visual motion regions\n");
+  printf("\n");
+  printf("automatic gaze control disabled unless + prefix (e.g. +obj)\n");
+  printf("\x1b[0m");
+}
+
 
 //= Get forward color camera image, possibly post-labelling lower left corner.
 
@@ -1215,36 +1330,20 @@ const jhcImg *jhcVisGrok::HeadView (const char *msg)
 
 void jhcVisGrok::cam_img ()  
 {
-  jhcMatrix target(4);
+//   jhcMatrix target(4);
   char txt[40];
-  int t, gz, sp, nt, hc;
 
-  // get current color camera view
+  // get current color camera view and mark what controls gaze
   mark.CopyArr(*col);
   LabelSolid(mark, 560, 20, neck_ctrl(txt, 40), 1, -4);
 
-  // show people
-  gz = fn.GazeNew();
-  sp = tk.Speaking();
-  nt = s3.PersonLim();
-  for (t = 0; t < nt; t++)
-//    if (s3.PersonState(t) > 0)
-    {
-      if (s3.PersonID(t) == sp) 
-        hc = 2;                                  // green   = speaker
-      else if (t == gz)
-        hc = 3;                                  // yellow  = newest direct gaze
-      else if (fn.FaceCnt(t) > 0)
-        hc = 5;                                  // magenta = only if face seen
-      else 
-        continue;
-      s3.PersonCam(mark, t, 0, 1, 0, hc);
-    }
-  fn.FacesCam(mark);                             // cyan    = faces
-
+  // people (green = speaker, yellow = newest gaze, cyan = face, magenta = tracked)
   // objects (green = focal, yellow = nodified, magenta = others, cyan = target)
+  ppl->DudeView(mark, tk.Speaking());
   sobj.AttnCam(mark, 2, 3, 5);     
-//  arm->PosGoal(target, lift->Height());          // where the hand will end up
+
+  // where the hand will end up
+//  arm->PosGoal(target, lift->Height());          
 //  sobj.MarkCam(mark, target, 6);                
 }
 
@@ -1287,67 +1386,80 @@ const jhcImg *jhcVisGrok::MapView (const char *msg)
 
 //= Make pretty version of overhead map and robot sensors.
 // always returns a color image and saves dims in wmap, hmap
-// probe:  1 = integrated navigation overhead map
-//         2 = front-facing false color depth
 //
-//         3 = object deviations from flat
-//         4 = object overhead height map
-//         5 = forward range with object boxes
-//         6 = object mask, dims, and colors
-//         7 = table location for object deposit
+// probe:  0 = none = nothing shown
+//         1 = map  = integrated navigation overhead map
 //
-//         8 = current near floor heights 
-//         9 = deviations from planar floor
-//        10 = current obstacle classification
-//        11 = traversable regions + sensors
+//         2 = depth = front-facing grayscale depth
+//         3 = pht   = person overhead height map 
+//         4 = floor = floor pixel offset graph
 //
-//        12 = person overhead height map 
-//        13 = potential people over min height 
-//        14 = person head and shoulders
-//        15 = person gaze direction
+//         5 = odev    = object deviations from flat
+//         6 = objs    = discrete objects and table
+//         7 = oht     = object overhead height map
+//         8 = box     = forward range with object boxes
+//         9 = mask    = object mask, dims, and colors
+//        10 = deposit = table location for object deposit
 //
-//        16 = sound direction wrt heads
-//        17 = visual motion regions
+//        11 = fht    = current near floor heights 
+//        12 = fdev   = deviations from planar floor
+//        13 = obsts  = current obstacle classification
+//        14 = travel = traversable regions + sensors
+//
+//        15 = dudes = potential people over min height 
+//        16 = heads = person head and shoulders
+//        17 = gaze  = person gaze direction
+//
+//        18 = sound  = sound direction wrt heads
+//        19 = motion = visual motion regions
+//
+// probe > 0 disables attentional gaze routines
+// can use negative value to get image and ALLOW attention 
 
 void jhcVisGrok::nav_img ()
 {
   const jhcImg *src;
+  int req = abs(probe);
 
 //  if (!(body->NewFrame()))
 //    return;
 
   // choose intermediate image
-  if (probe == 2)                      // forward depth
+  if (req == JGR_DEPTH)                // floor finding
     src = front_depth();       
-  else if (probe == 3)                 // object finding        
-    src = surface_bumps();              
-  else if (probe == 4)     
-    src = object_heights();   
-  else if (probe == 5) 
-    src = object_clip();                
-  else if (probe == 6)
-    src = color_mask();
-  else if (probe == 7)
-    src = table_deposit();
-  else if (probe == 8)                 // navigation
-    src = floor_heights();
-  else if (probe == 9)
-    src = plane_devs();
-  else if (probe == 10)
-    src = obstacle_scan();
-  else if (probe == 11)
-    src = free_space();
-  else if (probe == 12)                // person finding
+  else if (req == JGR_PHT)               
     src = person_heights();
-  else if (probe == 13)
+  else if (req == JGR_FLOOR)               
+    src = floor_graph();
+  else if (req == JGR_ODEV)            // object finding        
+    src = surface_bumps();          
+  else if (req == JGR_OBJS)     
+    src = blobs_table();   
+  else if (req == JGR_OHT)     
+    src = object_heights();   
+  else if (req == JGR_BOX) 
+    src = object_clip();                
+  else if (req == JGR_MASK)
+    src = color_mask();
+  else if (req == JGR_DEPOSIT)
+    src = table_deposit();
+  else if (req == JGR_FHT)             // navigation environmant
+    src = floor_heights();
+  else if (req == JGR_FDEV)
+    src = plane_devs();
+  else if (req == JGR_OBST)
+    src = obstacle_scan();
+  else if (req == JGR_REGION)
+    src = free_space();
+  else if (req == JGR_DUDE)            // person finding
     src = person_blobs();
-  else if (probe == 14)
+  else if (req == JGR_HEAD)
     src = head_shoulder();
-  else if (probe == 15)
+  else if (req == JGR_GAZE)
     src = head_gaze();
-  else if (probe == 16)                // attentional cues
+  else if (req == JGR_SOUND)           // attentional cues
     src = head_sound();
-  else if (probe == 17)
+  else if (req == JGR_MOTION)
     src = vis_motion();
   else            
     src = integrated_map();            // default overhead map
@@ -1370,16 +1482,16 @@ void jhcVisGrok::nav_img ()
 
 //= Integrated overhead navigation map (normal display).
 // shows robot in center with distance beams amid classes of obstacles 
-// demo 1
+// demo 1 "map"
 
 const jhcImg *jhcVisGrok::integrated_map ()
 {
   strcpy_s(tmap, "Overhead Map");
 
   // obstacles, sensors, and footprint
-  tmp.SetSize(nav.map);
+  tmp.SetSize(nav.Obstacles());
   nav.LocalMap(tmp);               
-  nav.Dists(tmp, 1);               
+  nav.Dists(tmp);               
 //  nav.RobotCmd(tmp, base->TurnIncGoal(), base->MoveIncGoal());       // robot destination
   nav.RobotBody(tmp);
   
@@ -1393,22 +1505,69 @@ const jhcImg *jhcVisGrok::integrated_map ()
 }
 
 
-//= Input depth image as false color (for debugging).
-// demo 2
+///////////////////////////////////////////////////////////////////////////
+//                            Floor Finding                              //
+///////////////////////////////////////////////////////////////////////////
+
+//= Input depth image as grayscale (for debugging).
+// demo depth (demo 2)
 
 const jhcImg *jhcVisGrok::front_depth ()             
 {
   strcpy_s(tmap, "Depth Image");
 
   tmp.SetSize(*rng, 1);
+  mark2.SetSize(tmp, 3);
   NightSD(tmp, *rng, 2.0, sobj.choke);
+  CopyMono(mark2, tmp);
+  return &mark2;
+}
+
+
+//= Person-finding overhead heights (for debugging).
+// demo pht (demo 3)
+
+const jhcImg *jhcVisGrok::person_heights ()
+{
+  char msg[80];
+
+  strcpy_s(tmap, "Person Heights");
+
+  tmp.Clone(ohd->Map());
+  sprintf_s(msg, "ztab %+3.1f", sobj.ztab);
+  LabelRight(tmp, 10, tmp.YDim() - 20, msg, 16, -5);
   return &tmp;
 }
 
 
+//= Graph of floor pixel heights with peak marked.
+// demo floor (demo 4)
+
+const jhcImg *jhcVisGrok::floor_graph ()
+{
+  char msg[80];
+  double ztab = tab.TableZ();
+  int n = (tab.hhist).Size(), top = (tab.hhist).MaxVal();
+
+  strcpy_s(tmap, "Floor Heights");
+
+  tmp.SetSize(200, 500, 1);
+  GraphV(tmp, tab.hhist, 0, 0, 10);
+  GraphValV(tmp, 200, top, 4, 10);
+  GraphMarkV(tmp, ohd->I2Z(ztab), n, 1, 1.0, 10);
+  sprintf_s(msg, "ht = %3.1f\"\nmax %d", ztab, top);
+  LabelRight(tmp, tmp.XDim() - 90, tmp.YDim() - 30, msg, 16, 0);
+  return &tmp;
+}
+
+
+///////////////////////////////////////////////////////////////////////////
+//                            Object Finding                             //
+///////////////////////////////////////////////////////////////////////////
+
 //= Object deviations from flat (for debugging).
 // shows zoomed depth around surface and corrections from plane fitting
-// demo 3
+// demo odev (demo 5)
 
 const jhcImg *jhcVisGrok::surface_bumps ()              
 {
@@ -1424,9 +1583,24 @@ const jhcImg *jhcVisGrok::surface_bumps ()
 }
 
 
+//= Show raw blobs and filled support surface (for debugging).
+// demo objs (demo 6)
+
+const jhcImg *jhcVisGrok::blobs_table ()              
+{
+  strcpy_s(tmap, "Blobs on Table");
+
+  tmp.SetSize(sobj.top);
+  Threshold(tmp, sobj.top, 50);
+  sobj.Blobs(tmp2);
+  SubstOver(tmp, tmp2, tmp2, 0);
+  return &tmp;
+}
+
+
 //= Object overhead heights (for debugging).
 // shows full height overhead projection with object bounding boxes
-// demo 4
+// demo oht (demo 7)
 
 const jhcImg *jhcVisGrok::object_heights ()                 
 {
@@ -1456,7 +1630,7 @@ const jhcImg *jhcVisGrok::object_heights ()
 
 
 //= Input depth image as grayscale with object detections (for debugging).
-// demo 5
+// demo box (demo 8)
 
 const jhcImg *jhcVisGrok::object_clip ()             
 {
@@ -1472,7 +1646,7 @@ const jhcImg *jhcVisGrok::object_clip ()
 
 
 //= Bitmask for biggest object along with dimensions and colors (for debugging).
-// demo 6
+// demo mask (demo 9)
 
 const jhcImg *jhcVisGrok::color_mask ()
 {
@@ -1505,7 +1679,7 @@ const jhcImg *jhcVisGrok::color_mask ()
 
 
 //= Object deposit location wrt table free-space (for debugging).
-// demo 7
+// demo deposit (demo 10)
 
 const jhcImg *jhcVisGrok::table_deposit ()
 {
@@ -1517,8 +1691,12 @@ const jhcImg *jhcVisGrok::table_deposit ()
 }
 
 
+///////////////////////////////////////////////////////////////////////////
+//                       Navigation Environment                          //
+///////////////////////////////////////////////////////////////////////////
+
 //= Near-floor overhead navigation heights (for debugging).
-// demo 8
+// demo fht (demo 11)
 
 const jhcImg *jhcVisGrok::floor_heights ()
 {
@@ -1526,9 +1704,8 @@ const jhcImg *jhcVisGrok::floor_heights ()
 
   strcpy_s(tmap, "Floor Heights");
 
-  tmp.Clone(nav.map);
-  nav.ScanBeam(tmp);
-  nav.RobotMark(tmp, 0);
+  tmp.Clone(nav.Heights());
+  nav.BeamEdges(tmp);
   sprintf_s(msg, "floor %3.1f", nav.SurfHt());
   LabelRight(tmp, 10, tmp.YDim() - 20, msg, 16, -3);
   return &tmp;
@@ -1536,7 +1713,7 @@ const jhcImg *jhcVisGrok::floor_heights ()
 
 
 //= Deviations from planar floor fit (for debugging).
-// demo 9
+// demo fdev (demo 12)
 
 const jhcImg *jhcVisGrok::plane_devs ()
 {
@@ -1554,13 +1731,14 @@ const jhcImg *jhcVisGrok::plane_devs ()
 
 
 //= Single scan overhead obstacle classification (for debugging).
-// demo 10
+// demo obsts (demo 13)
 
 const jhcImg *jhcVisGrok::obstacle_scan ()
 {
   strcpy_s(tmap, "Obstacle Scan");
 
-  tmp.Clone(nav.Terrain());
+  tmp.Clone(nav.LocalPatch());
+  nav.RobotBody(tmp, 0);
   if (nav.NoPlane())
     LabelRight(tmp, 10, tmp.YDim() - 20, "bad fit", 16, -7);
   return &tmp;
@@ -1568,79 +1746,68 @@ const jhcImg *jhcVisGrok::obstacle_scan ()
 
 
 //= Traversable regions and sensors rays (for debugging).
-// demo 11
+// demo travel (demo 14)
 
 const jhcImg *jhcVisGrok::free_space ()
 {
   strcpy_s(tmap, "Free Space");
 
-  tmp.SetSize(nav.map);
-  Threshold(tmp, nav.OpenAreas(), 128, 70);          // full = light blue
-  UnderGate(tmp, tmp, nav.Traversable(), 128, 50);   // center = dark blue
-  nav.Dists(tmp, 0);               
+  tmp.SetSize(nav.OpenAreas());
+  Threshold(tmp, nav.OpenAreas(), 128, 50);          // full = dark blue
+  UnderGate(tmp, tmp, nav.Traversable(), 128, 70);   // center = light blue
+  nav.RobotBody(tmp, 0);
+  nav.Dists(tmp, 0);           
   return &tmp;
 }
 
 
-//= Person-finding overhead heights (for debugging).
-// demo 12
-
-const jhcImg *jhcVisGrok::person_heights ()
-{
-  char msg[80];
-
-  strcpy_s(tmap, "Person Heights");
-
-  tmp.Clone(s3.map);
-  sprintf_s(msg, "ztab %+3.1f", sobj.ztab);
-  LabelRight(tmp, 10, tmp.YDim() - 20, msg, 16, -5);
-  return &tmp;
-}
-
+///////////////////////////////////////////////////////////////////////////
+//                           Person Finding                              //
+///////////////////////////////////////////////////////////////////////////
 
 //= Blobs tall enough to be people (for debugging).
-// demo 13
+// demo dude (demo 15)
 
 const jhcImg *jhcVisGrok::person_blobs ()
 {
   strcpy_s(tmap,"Potential People");
 
-  return s3.ChestShrink();
+  tmp.SetSize(ohd->Map());
+  ppl->ChestMap(tmp, ohd);
+  return &tmp;
 }
 
 
 //= Detected person heads and shoulders (for debugging).
-// demo 14
+// demo head (demo 16)
 
 const jhcImg *jhcVisGrok::head_shoulder ()
 {
   strcpy_s(tmap, "Heads and Shoulders");
 
-  s3.dbg = 1;
-  tmp.SetSize(s3.map);
-  s3.HeadLevels(tmp);
-  s3.ShowHeads(tmp, s3.dude, s3.NumPotential(), 0, 8.0, -7);
+  ppl->OmegaMap(tmp, ohd);
   return &tmp;
 }
 
 
 //= Overhead heads and gaze direction from face (for debugging).
-// demo 15
+// demo gaze (demo 17)
 
 const jhcImg *jhcVisGrok::head_gaze ()
 {
   strcpy_s(tmap, "Gaze Direction");
 
-  tmp.Clone(s3.map);
-  s3.CamLoc(tmp, 0);
-  s3.AllHeads(tmp);
-  fn.AllGaze(tmp);
+  ppl->GazeMap(tmp, ohd);
   return &tmp;
 }
 
 
+///////////////////////////////////////////////////////////////////////////
+//                           Attentional Cues                            //
+///////////////////////////////////////////////////////////////////////////
+
 //= Overhead heads and sound direction beam (for debugging).
-// demo 16
+// demo sound (demo 18)
 
 const jhcImg *jhcVisGrok::head_sound ()
 {
@@ -1648,10 +1815,7 @@ const jhcImg *jhcVisGrok::head_sound ()
 
   strcpy_s(tmap, "Sound Direction");
 
-  tmp.Clone(s3.map);
-  s3.AllHeads(tmp);                    // magenta
-  if (spk >= 0)                        // cyan
-    s3.ShowID(tmp, spk);
+  ppl->DudeMap(tmp, ohd, spk);
   tk.SoundMap(tmp, 0, 2);              // talk
   if (mic->Sound() > persist)
     tk.SoundMap(tmp);                  // beam
@@ -1660,7 +1824,7 @@ const jhcImg *jhcVisGrok::head_sound ()
 
 
 //= Areas with high visual motion (for debugging).
-// demo 17
+// demo motion (demo 19)
 
 const jhcImg *jhcVisGrok::vis_motion ()
 {

@@ -308,7 +308,7 @@ int jhcFFindOCV::ffind_roi (const unsigned char *img, int w, int h, int f,
   cv::Mat crop = frame(r);
 
   // make nice gray scale version (upside down)
-  cv::cvtColor(crop, gray, cv::COLOR_BGR2GRAY);
+  cv::cvtColor(crop, gray, cv::COLOR_BGR2GRAY);            // CUDA vs CPU differs!
   cv::flip(gray, gray, 0);
   cv::equalizeHist(gray, gray);
 

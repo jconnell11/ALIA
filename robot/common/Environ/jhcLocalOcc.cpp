@@ -188,24 +188,31 @@ bool jhcLocalOcc::Tight (double hem) const
 
 void jhcLocalOcc::Reset ()
 {
-  int cm, ct;
+  double bw, diag = 1.0;     // was 1.4142 for obst image diagonal
+  int sdim, cm, ct;
 
-  // set up instantaneous projection
-  mw = 2.0 * dej;
-  mh = 2.0 * dej;
-  x0 = dej;
-  y0 = dej;
+  // instantaneous "map" projection (all values in inches)
+  mh = diag * dej;
+  bw = mh * (InputW() / kf);
+  mw = __min(bw, 2.0 * mh);
+  x0 = 0.5 * mw;
+  y0 = 0.0;                  // for beam-only projection
   ztab0 = 0.0;
-  jhcOverhead3D::Reset();
+  jhcOverhead3D::Reset();              
 
-  // set image sizes and clear basic maps
+  // images just covering field of view of sensor (no pan)
   dev.SetSize(map);
-  bad.SetSize(map);
-  scan.SetSize(map);
-  sea.SetSize(map);
-  obst.InitSize(map);
-  conf.InitSize(map);
+  block.SetSize(map);
+  beam.SetSize(map);
 
+  // set up full-sized overhead terrain layout images
+  sdim = ROUND(2.0 * map.YDim() / diag);
+  scan.SetSize(sdim, sdim);
+  sea.SetSize(scan);
+  clr.SetSize(scan);
+  obst.InitSize(scan);       // all zero
+  conf.InitSize(scan);       // all zero
+  
   // confidence timing and pixel values
   rate = 30.0;
   cwait = ROUND(rate * fade / 255.0);
@@ -324,8 +331,9 @@ void jhcLocalOcc::adj_hist (double fwd, double lf, double dr)
 
 void jhcLocalOcc::known_ahead (double& any, const jhcImg& cf) const
 {
-  double cx = 0.5 * wmat, cy = 0.5 * hmat, off = rfwd + cy, rads = -D2R * raim;
-  double c = cos(rads), s = sin(rads), px = rx + x0 + off * s, py = ry + y0 + off * c; 
+  double cx = 0.5 * wmat, cy = 0.5 * hmat, off = rfwd + cy;
+  double rads = -D2R * raim, c = cos(rads), s = sin(rads);
+  double px = ipp * cf.XMidF() + rx + off * s, py = ipp * cf.YMidF() + ry + off * c; 
   int x, isx, isx0 = ROUND(65536.0 * (px - cx * c - cy * s) / ipp), is = ROUND(65536.0 * s);
   int y, isy, isy0 = ROUND(65536.0 * (py + cx * s - cy * c) / ipp), ic = ROUND(65536.0 * c);
   int v, th = ROUND(rate * tmat / cwait), w = ROUND(wmat / ipp), h = ROUND(hmat / ipp), cnt = 0;
@@ -360,7 +368,8 @@ void jhcLocalOcc::known_ahead (double& any, const jhcImg& cf) const
 
 void jhcLocalOcc::RefineMaps (const jhcImg& d16, const jhcMatrix& pos, const jhcMatrix& dir) 
 {
-  jhcMatrix p2(4), d2(4);
+  double rx0, ry0, rads = D2R * raim, c = cos(rads), s = sin(rads);
+  int gap = 10;              // probably should be a menu parameter
 
   // backwards compatibility for ELI-model robots
   if (thin <= 0)
@@ -369,66 +378,78 @@ void jhcLocalOcc::RefineMaps (const jhcImg& d16, const jhcMatrix& pos, const jhc
     return;
   }
 
-  // convert camera position using current map orientation 
-  p2.RotPan3(pos, raim);
-  p2.IncVec3(rx, ry, 0.0);
-  d2.RelVec3(dir, raim, 0.0, 0.0);
-  SetCam(0, p2, d2, 1.2 * dej);
+jtimer(30, "Reproject");  
+  // get sparse heights above floor along sensor direction
+  // camera at middle bottom of image (ignore pan for now)
+  SetCam(0, 0.0, 0.0, pos.Z(), 90.0, dir.T(), dir.R(), 1.5 * dej);
   minit = 1;
+  Reproject(map, d16, 0, 0, pos.Z() + hat, 1);
 
-jtimer(30, "Reproject");  // 25 ms
-  // get heights above surface and find deviations from planar floor fit
-  map.FillMax(0);
-  Reproject(map, d16, 0, 0, pos.Z() + hat, 0);
-  RegionNZ(map, map);                            // for efficiency
-  map.GrowRoi(1, 1);
+  // densify (approximate) and find deviations from planar floor fit
+  StreakUp(dev, map, gap);
+  NZBoxAvg(dev, dev, 3);               
+  PlaneDev(dev, dev, fbump, 2.0 * fbump);
 jtimer_x(30);
-jtimer(31, "find obstructions");  // 7 ms
-  dev.FillMax(0);
-  PlaneDev(dev, map, fbump, 2.0 * fbump);
 
+jtimer(31, "find obstructions");  // 7 ms
   // get local scan image of floor, bad areas, and hi/lo heights
   scan.FillMax(0);
   if (!NoPlane())
   {
-    // find obstructions and suppress noise
-    Between(bad, dev, 178, 78, 255, 1);          // bad plane fit areas
-    BoxThresh(bad, bad, thin, 180);              // ditch skinny and small
-    RemSmall(bad, bad, 0.0, drop);
+    // find obstructions
+    Between(block, dev, 178, 78, 255, 1);        // bad plane fit areas
+    if (thin > 1)
+      BoxThresh(block, block, thin, 180);        // ditch skinny and small
+    if (drop > 0)
+      RemSmall(block, block, 0.0, drop);
 
     // combine floor with obstructions
-    Between(scan, dev, 78, 178);                 // blue floor
-    BoxThresh(scan, scan, 3, 80, 50);
-    UnderGate(scan, scan, bad, 128, 128);        // green non-floor
+    Between(beam, dev, 78, 178);                 // blue floor
+    BoxThresh(beam, beam, 3, 80, 50);
+    UnderGate(beam, beam, block, 128, 128);      // green non-floor
   }
 
-  // add white walls and blue body footprint 
-  MarkTween(scan, map, 255, 255);                
-  RefreshBody(&map);
-  map.MaxRoi();                                  // restore full ROIs
-  dev.MaxRoi();
-  scan.MaxRoi();          
+  // add white walls (very tall things)
+  MarkTween(beam, map, 255, 255);
+
+  // convert sensor beam image to oriented full-sized overhead view
+  // insertion center is camera position rotated by robot heading
+  rx0 = (c * pos.X() - s * pos.Y() + rx) / ipp + scan.XMidF();
+  ry0 = (s * pos.X() + c * pos.Y() + ry) / ipp + scan.YMidF();
+  SampleNZ(scan, rx0, ry0, beam, beam.XMidF(), 0.0, raim + dir.P() - 90.0, 1);  
+
+  // add blue body footprint then update full-sized obst and conf images
+  RefreshBody(&scan);
+  scan.MaxRoi();                                  
 jtimer_x(31);                       
 }
 
 
 //= Area currently covered by robot chassis is always de facto clear.
+// Note: for use with non-normalized maps (raim makes a difference)
 
-void jhcLocalOcc::RefreshBody (const jhcRoi *map)
+void jhcLocalOcc::RefreshBody (const jhcRoi *chg)
 {
-  double cx = obst.XMidF(), cy = obst.YMidF() + 0.5 * (rfwd - rback) / ipp;
+  jhcRoi area;
+  double rads = D2R * (raim + 90.0), shift = 0.5 * (rfwd - rback);
+  double cx = scan.XMidF() + (rx + shift * cos(rads)) / ipp;
+  double cy = scan.YMidF() + (ry + shift * sin(rads)) / ipp; 
   double len = (rfwd + rback + 2.0 * pad) / ipp, wid = 2.0 * (rside + pad) / ipp; 
 
   // backwards compatibility for ELI-model robots
   if (thin <= 0)
     return;
 
+  // see if local scan was analyzed 
+  if (chg != NULL)
+    area.CopyRoi(*chg);      // save since chg is often "scan"
+  else
+    scan.FillMax(0);         // no sensor-based changes to obst
+     
   // draw rectangle at current heading angle (sets tight ROI)
-  if (map == NULL)
-    scan.FillMax(0);
   BlockRot(scan, cx, cy, len, wid, raim + 90.0, 50, 0, 0, 1);  
-  if (map != NULL)
-    scan.AbsorbRoi(*map);
+  if (chg != NULL)
+    scan.AbsorbRoi(area);    // change region now includes body
 
   // combine with old map and update confidence
   OverlayNZ(obst, scan);
@@ -464,20 +485,20 @@ jtimer(33, "ComputePaths");  // 47 ms!
     return;
 
 jtimer(40, "FillHoles");
-  // remove small non-obstacle holes in floor (bad = open areas)
-  bad.FillMax(0);
-  MatchKey(bad, obst, 50);
-  FillHoles(bad, bad, hole);           
-  UnderGate(bad, bad, obst, 100);
+  // remove small non-obstacle holes in floor (clr = open areas)
+  clr.FillMax(0);
+  MatchKey(clr, obst, 50);
+  FillHoles(clr, clr, hole);           
+  UnderGate(clr, clr, obst, 100);
 jtimer_x(40);
 
 jtimer(41, "Sea morphology");
   // shrink then expand floor by robot width (sea = traversable)
   sea.FillMax(0);
-  Complement(sea, bad);
+  Complement(sea, clr);
   BoxThresh(sea, sea, sc, 1, 0, 255);  
   BoxThresh(sea, sea, sc, 1);
-  OverGate(sea, sea, bad); 
+  OverGate(sea, sea, clr); 
 jtimer_x(41);
 
   // determine where front of robot can go in traversal basin 
@@ -490,7 +511,7 @@ jtimer_x(41);
   // check doormat and restore ROIs (partly for display)
   known_ahead(known, conf);               
   obst.MaxRoi();
-  bad.MaxRoi();                       
+  clr.MaxRoi();                       
   sea.MaxRoi();            
 jtimer_x(33);
 }  
@@ -575,17 +596,17 @@ void jhcLocalOcc::RefineMaps2 (const jhcImg& d16, const jhcMatrix& pos, const jh
   if (NoPlane())
   {
     LimitMax(dev, map, 2);                       // valid depth as below floor
-    Threshold(bad, map, 254);                    // only very tall stuff blocks
+    Threshold(block, map, 254);                  // only very tall stuff blocks
   }
   else
   {
     MarkTween(dev, map, 1, 1, 1);                // missing depth cannot fit     
-    BandGate(bad, map, dev, 178, 78);            // all non-floor items block
+    BandGate(block, map, dev, 178, 78);          // all non-floor items block
   }
-  RemSmall(bad, bad, 0.0, drop);                   
+  RemSmall(block, block, 0.0, drop);                   
   
   // do basic combination of new scan with existing map 
-  mixin_scan(obst, conf, bad, dev);
+  mixin_scan(obst, conf, block, dev);
 }
 
 
@@ -651,8 +672,8 @@ void jhcLocalOcc::ComputePaths2 ()
 {
   // clean up new version of map
   block_bot(obst, conf);
-  RemSmall(bad, obst, 0.0, drop, 100);      
-  erase_blips(obst, bad);
+  RemSmall(clr, obst, 0.0, drop, 100);      
+  erase_blips(obst, clr);
 
   // analyze travel directions and check doormat
   build_spin(obst);
@@ -667,8 +688,8 @@ void jhcLocalOcc::ComputePaths2 ()
 void jhcLocalOcc::block_bot (jhcImg& obs, jhcImg& cf) const
 {
   double len = (rfwd + rback + 2.0 * pad) / ipp + 2.0, wid = 2.0 * (rside + pad) / ipp + 2.0; 
-  double rx0 = (rx + x0) / ipp, ry0 = (ry + y0) / ipp, off = 0.5 * (rfwd - rback) / ipp;
-  double dev, ang, rads, cx, cy, step = 180.0 / ndir;
+  double rx0 = obs.XMidF() + rx  / ipp, ry0 = obst.YMidF() + ry / ipp;
+  double dev, ang, rads, cx, cy, off = 0.5 * (rfwd - rback) / ipp, step = 180.0 / ndir;
 
   for (dev = -step; dev <= step; dev += step)
   {
@@ -760,8 +781,9 @@ void jhcLocalOcc::build_spin (const jhcImg& env)
 
 void jhcLocalOcc::rigid_samp (jhcImg& dest, const jhcImg& src, double degs) const
 {
-  double cx = 0.5 * dest.XLim(), cy = 0.5 * dest.YLim(), rads = D2R * degs;
-  double rx0 = (rx + x0) / ipp, ry0 = (ry + y0) / ipp, c = cos(rads), s = sin(rads);
+  double cx = dest.XMidF(), cy = dest.YMidF();
+  double rads = D2R * degs, c = cos(rads), s = sin(rads);
+  double rx0 = src.XMidF() + rx / ipp, ry0 = src.YMidF() + ry / ipp;
   int isx, isx0 = ROUND(65536.0 * (rx0 - cx * c - cy * s)), is = ROUND(65536.0 * s);
   int isy, isy0 = ROUND(65536.0 * (ry0 + cx * s - cy * c)), ic = ROUND(65536.0 * c);
   int x, y, w = dest.XDim(), h = dest.YDim(), dln = dest.Line();
@@ -785,7 +807,7 @@ void jhcLocalOcc::rigid_samp (jhcImg& dest, const jhcImg& src, double degs) cons
 
 int jhcLocalOcc::clr_paths (double& fwd, double& rev, jhcImg& view) const
 {
-  double cx = 0.5 * view.XLim(), cy = 0.5 * view.YLim(), scan = lead / ipp;
+  double cx = view.XMidF(), cy = view.YMidF(), scan = lead / ipp;
   double rs = (rside + pad) / ipp, rb = (rback + pad) / ipp, rf = (rfwd + pad) / ipp;
   int yrev = (int) floor(cy - rb - scan), ymid = ROUND(cy), yfwd = (int) ceil(cy + rf + scan); 
   int xlf = (int) floor(cx - rs), xrt = (int) ceil(cx + rs), rw = xrt - xlf + 1;
@@ -922,13 +944,13 @@ void jhcLocalOcc::Wander (double& trav, double& head)
 
 int jhcLocalOcc::LocalMap (jhcImg &dest, int rot) const
 {
-  double rx0 = (rx + x0) / ipp, ry0 = (ry + y0) / ipp;
-  double xc = 0.5 * dest.XLim(), yc = 0.5 * dest.YLim();
+  double rx0, ry0, xc = dest.XMidF(), yc = dest.YMidF();
 
   if (!dest.Valid(1))
     return Fatal("Bad image to jhcLocalOcc::LocalMap");
   if (rot <= 0)
     return dest.CopyArr(obst);
+  robot_pose(rx0, ry0, dest, rot);
   return Rigid(dest, obst, -raim, xc, yc, rx0, ry0);
 }
 
@@ -937,13 +959,13 @@ int jhcLocalOcc::LocalMap (jhcImg &dest, int rot) const
 
 int jhcLocalOcc::Confidence (jhcImg &dest, int rot) const
 {
-  double rx0 = (rx + x0) / ipp, ry0 = (ry + y0) / ipp;
-  double xc = 0.5 * dest.XLim(), yc = 0.5 * dest.YLim();
+  double rx0, ry0, xc = dest.XMidF(), yc = dest.YMidF();
 
   if (!dest.Valid(1))
     return Fatal("Bad image to jhcLocalOcc::Confidence");
   if (rot <= 0)
-    return dest.CopyArr(obst);
+    return dest.CopyArr(conf);
+  robot_pose(rx0, ry0, dest, rot); 
   return Rigid(dest, conf, -raim, xc, yc, rx0, ry0);
 }
 
@@ -952,8 +974,7 @@ int jhcLocalOcc::Confidence (jhcImg &dest, int rot) const
 
 int jhcLocalOcc::Doormat (jhcImg& dest, int rot) const
 {
-  const jhcImg *ref = ((rot > 0) ? &dest : NULL);
-  double rx0, ry0, rads = robot_pose(rx0, ry0, ref), len = (rfwd + 0.5 * hmat) / ipp;
+  double rx0, ry0, rads = robot_pose(rx0, ry0, dest, rot), len = (rfwd + 0.5 * hmat) / ipp;
   double cx = rx0 + len * cos(rads), cy = ry0 + len * sin(rads);
 
   if (!dest.Valid(1))
@@ -967,12 +988,11 @@ int jhcLocalOcc::Doormat (jhcImg& dest, int rot) const
 
 int jhcLocalOcc::RobotMark (jhcImg& dest, int rot) const
 {
-  const jhcImg *ref = ((rot > 0) ? &dest : NULL);
   double rx0, ry0;
 
   if (!dest.Valid(1, 3))
     return Fatal("Bad image to jhcLocalOcc::RobotMark");
-  robot_pose(rx0, ry0, ref);
+  robot_pose(rx0, ry0, dest, rot);
   return Cross(dest, rx0, ry0, 17, 17, 3, -5);  
 }
 
@@ -981,9 +1001,9 @@ int jhcLocalOcc::RobotMark (jhcImg& dest, int rot) const
 
 int jhcLocalOcc::RobotBody (jhcImg& dest, int rot) const
 {
-  const jhcImg *ref = ((rot > 0) ? &dest : NULL);
   double off = 0.5 * (rfwd - rback) / ipp, len = (rfwd + rback) / ipp, wid = 2.0 * rside / ipp; 
-  double rx0, ry0, rads = robot_pose(rx0, ry0, ref), c = cos(rads), s = sin(rads), sz = 7.0;
+  double rx0, ry0, rads = robot_pose(rx0, ry0, dest, rot);
+  double c = cos(rads), s = sin(rads), sz = 7.0;
   double fx = sz * c, fy = sz * s, dx = sz * s, dy = -sz * c;
 
   if (!dest.Valid(1, 3))
@@ -999,8 +1019,7 @@ int jhcLocalOcc::RobotBody (jhcImg& dest, int rot) const
 
 int jhcLocalOcc::RobotDir (jhcImg& dest, int rot) const
 {
-  const jhcImg *ref = ((rot > 0) ? &dest : NULL);
-  double rx0, ry0, rads = robot_pose(rx0, ry0, ref), len = 1.5 * dest.XDim();
+  double rx0, ry0, rads = robot_pose(rx0, ry0, dest, rot), len = 1.5 * dest.XDim();
 
   if (!dest.Valid(1, 3))
     return Fatal("Bad image to jhcLocalOcc::RobotDir");
@@ -1014,9 +1033,8 @@ int jhcLocalOcc::RobotDir (jhcImg& dest, int rot) const
 
 int jhcLocalOcc::Dists (jhcImg& dest, int rot) const
 {
-  const jhcImg *ref = ((rot > 0) ? &dest : NULL);
+  double rx0, ry0, rads = robot_pose(rx0, ry0, dest, rot) - D2R * 180.0;
   double d, c, s, len, off = rside / ipp, dr = D2R * 180.0 / ndir;
-  double rx0, ry0, rads = robot_pose(rx0, ry0, ref) - D2R * 180.0;
   int dev, col = 180;
 
   if (!dest.Valid(1, 3))
@@ -1040,9 +1058,8 @@ int jhcLocalOcc::Dists (jhcImg& dest, int rot) const
 
 int jhcLocalOcc::Paths (jhcImg& dest, int half, int rot) const
 {
-  const jhcImg *ref = ((rot > 0) ? &dest : NULL);
   double d, c, s, len, off = rside / ipp, dr = D2R * 180.0 / ndir;
-  double rx0, ry0, rads, rads0 = robot_pose(rx0, ry0, ref);
+  double rx0, ry0, rads, rads0 = robot_pose(rx0, ry0, dest, rot);
   int i, dev, f0 = rt0, f1 = lf1, b0 = f0, b1 = f1, nd2 = 2 * ndir, fcol = 230;
 
   if (!dest.Valid(1, 3))
@@ -1093,7 +1110,7 @@ int jhcLocalOcc::Paths (jhcImg& dest, int half, int rot) const
 
 int jhcLocalOcc::RobotCmd (jhcImg& dest, double head, double trav) const
 {
-  double c, s, rx0, ry0, off = rside / ipp, rads = D2R * head, len = (trav + rfwd) / ipp;
+  double rx0, ry0, c, s, off = rside / ipp, len = (trav + rfwd) / ipp, rads = D2R * head;
 
   if (!dest.Valid(1, 3))
     return Fatal("Bad images to jhcLocalOcc::RobotCmd");
@@ -1104,28 +1121,21 @@ int jhcLocalOcc::RobotCmd (jhcImg& dest, double head, double trav) const
     rads += PI;
   c = cos(rads);
   s = sin(rads);
-  robot_pose(rx0, ry0, &dest);
+  robot_pose(rx0, ry0, dest, 0);
   return DrawLine(dest, rx0 - off * s, ry0 + off * c, rx0 - len * s, ry0 + len * c, 3, 230);
 }
 
 
-//= Figures out coordinates for robot center and returns heading in radians.
-// if dest is non-null then centers robot in image with direction of travel being upward
+//= Figures out full-sized image coords for robot center and returns heading in radians.
+// if rot > 0 then robot always points upwards, otherwise takes heading from "raim'
 
-double jhcLocalOcc::robot_pose (double& rx0, double& ry0, const jhcImg *ref) const
+double jhcLocalOcc::robot_pose (double& rx0, double& ry0, const jhcImg& ref, int rot) const
 { 
-  // adjusted position and angle of robot in big map
-  if (ref == NULL)
-  {
-    rx0 = (rx + x0) / ipp;
-    ry0 = (ry + y0) / ipp;
-    return(D2R * (raim + 90.0));
-  }
-
-  // center of image pointed up (typically for spin)
-  rx0 = 0.5 * ref->XLim();
-  ry0 = 0.5 * ref->YLim();
-  return(D2R * 90.0);
+  rx0 = ref.XMidF() + rx / ipp; 
+  ry0 = ref.YMidF() + ry / ipp;
+  if (rot > 0)
+    return(D2R * 90.0);
+  return(D2R * (raim + 90.0));
 }
 
 
@@ -1133,10 +1143,10 @@ double jhcLocalOcc::robot_pose (double& rx0, double& ry0, const jhcImg *ref) con
 
 int jhcLocalOcc::Tail (jhcImg& dest, double secs) const
 {
-  double x, y, xc = 0.5 * dest.XLim(), yc = 0.5 * dest.YLim(), px = xc, py = yc;
+  double x, y, xc = dest.XMidF(), yc = dest.YMidF(), px = xc, py = yc;
   int i, j, n = ROUND(secs * rate) + 1;
 
-  if (!dest.Valid(1, 3) || !dest.SameSize(map))
+  if (!dest.Valid(1, 3) || !dest.SameSize(obst))
     return Fatal("Bad images to jhcLocalOcc::Tail");
   n = __min(n, nh);
   for (i = 1; i < n; i++)
@@ -1155,13 +1165,30 @@ int jhcLocalOcc::Tail (jhcImg& dest, double secs) const
 }
 
 
+//= Draw field of view limits on simple forward aimed sensor scan.
+// Note: for beam-only sensor images, not full-sized overhead terrain layouts
+
+int jhcLocalOcc::BeamEdges (jhcImg& dest) const
+{
+  double hw = 0.5 * dest.XDim(), h = dest.YDim(), dx = 0.5 * h * InputW() / kf;
+
+  if (!dest.Valid(1, 3))
+    return Fatal("Bad images to jhcLocalOcc::BeamEdges");
+  if (minit <= 0)
+    return 0;
+  DrawLine(dest, hw, 0.0, hw - dx, h, 1, -5);
+  DrawLine(dest, hw, 0.0, hw + dx, h, 1, -5);
+  return 1;
+}
+
+
 //= Show rough active depth zone of sensor in overhead map image.
 // diminishes edges of beam appropriately but ignores roll
-// only configured to work for large fixed map images (not spin)
+// Note: only configured to work for large non-normalized map images (not spin)
 
 int jhcLocalOcc::ScanBeam (jhcImg& dest) const
 {
-  if (!dest.Valid(1, 3) || !dest.SameSize(map))
+  if (!dest.Valid(1, 3) || !dest.SameSize(obst))
     return Fatal("Bad images to jhcLocalOcc::ScanBeam");
   if (minit <= 0)
     return 0;
@@ -1170,7 +1197,7 @@ int jhcLocalOcc::ScanBeam (jhcImg& dest) const
   double hh = 0.5 * hfov, lf = hh - dlf, rt = hh - drt;
   double a1 = D2R * (p0[0] + lf), ej1 = 1.2 * dej / (ipp * cos(D2R * lf));
   double a2 = D2R * (p0[0] - rt), ej2 = 1.2 * dej / (ipp * cos(D2R * rt));
-  double kx0 = (cx[0] + x0) / ipp, ky0 = (cy[0] + y0) / ipp;
+  double kx0 = dest.XMidF() + cx[0] / ipp, ky0 = dest.YMidF() + cy[0] / ipp;
   double kx1 = kx0 + ej1 * cos(a1), ky1 = ky0 + ej1 * sin(a1);
   double kx2 = kx0 + ej2 * cos(a2), ky2 = ky0 + ej2 * sin(a2);
 
@@ -1188,9 +1215,9 @@ int jhcLocalOcc::ScanBeam (jhcImg& dest) const
 
 int jhcLocalOcc::Target (jhcImg& dest, double tx, double ty, int polar) const 
 {
-  double trads, cx = 0.5 * dest.XLim(), cy = 0.5 * dest.YLim(), dx = tx, dy = ty;
+  double trads, cx = dest.XMidF(), cy = dest.YMidF(), dx = tx, dy = ty;
 
-  if (!dest.Valid(1, 3) || !dest.SameSize(map))
+  if (!dest.Valid(1, 3) || !dest.SameSize(obst))
     return Fatal("Bad images to jhcLocalOcc::Target");
   if (polar > 0)
   {
@@ -1204,5 +1231,3 @@ int jhcLocalOcc::Target (jhcImg& dest, double tx, double ty, int polar) const
   Cross(dest, cx, cy, 17, 17, 3, -5);            // magenta cross
   return 1;
 }
-
-

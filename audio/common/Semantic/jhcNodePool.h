@@ -128,6 +128,7 @@ public:
   jhcNetNode *Wash (const jhcNetNode *ref) const;
   void MarkUsed (const jhcBindings& b);
   void MarkUsed (const class jhcGraphlet *g);
+  void XferProps (jhcNetNode *dest, jhcNetNode *src);
 
   // list access (overrides virtual)
   virtual jhcNetNode *NextNode (const jhcNetNode *prev =NULL, int bin =-1) const

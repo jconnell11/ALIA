@@ -187,7 +187,7 @@
       <AdditionalDependencies>..\..\video\common\Interface\rdrand64.obj;%(AdditionalDependencies)</AdditionalDependencies>
       <OutputFile>Banzai.exe</OutputFile>
       <SuppressStartupBanner>true</SuppressStartupBanner>
-      <AdditionalLibraryDirectories>.;../../video/common/Video;../../video/common/Face;../../robot/common/Peripheral;../../audio/common/Acoustic;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
+      <AdditionalLibraryDirectories>.;../../video/common/Video;../../video/common/Face;../../robot/common/Peripheral;../../audio/common/Acoustic;../../robot/common/People;%(AdditionalLibraryDirectories)</AdditionalLibraryDirectories>
       <SubSystem>Windows</SubSystem>
       <RandomizedBaseAddress>false</RandomizedBaseAddress>
       <DataExecutionPrevention>
@@ -304,6 +304,7 @@
     <ClCompile Include="..\..\video\common\Processing\jhcWarp.cpp" />
     <ClCompile Include="..\common\Environ\jhcVisMotion.cpp" />
     <ClCompile Include="..\common\Objects\jhcGenObjects.cpp" />
+    <ClCompile Include="..\common\People\jhcDudeDLL.cpp" />
     <ClCompile Include="..\common\Peripheral\jhcGenMic.cpp" />
     <ClCompile Include="..\common\Peripheral\jhcVt2Mic.cpp" />
     <ClCompile Include="..\common\RWI\jhcBgndGrok.cpp" />
@@ -535,6 +536,7 @@
     <ClInclude Include="..\common\Body\jhcGenBody.h" />
     <ClInclude Include="..\common\Body\jhcGenLift.h" />
     <ClInclude Include="..\common\Body\jhcGenNeck.h" />
+    <ClInclude Include="..\common\Depth\jhcAreaMap.h" />
     <ClInclude Include="..\common\Depth\jhcOverhead3D.h" />
     <ClInclude Include="..\common\Depth\jhcSurface3D.h" />
     <ClInclude Include="..\common\Environ\jhcLocalOcc.h" />
@@ -559,7 +561,9 @@
     <ClInclude Include="..\common\Objects\jhcGenObjects.h" />
     <ClInclude Include="..\common\Objects\jhcPatchProps.h" />
     <ClInclude Include="..\common\Objects\jhcSurfObjs.h" />
+    <ClInclude Include="..\common\People\dude_trk.h" />
     <ClInclude Include="..\common\People\jhcBodyData.h" />
+    <ClInclude Include="..\common\People\jhcDudeDLL.h" />
     <ClInclude Include="..\common\People\jhcFaceName.h" />
     <ClInclude Include="..\common\People\jhcHeadGaze.h" />
     <ClInclude Include="..\common\People\jhcParse3D.h" />

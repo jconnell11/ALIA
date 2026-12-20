@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 1999-2019 IBM Corporation
-// Copyright 2020-2024 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -64,6 +64,7 @@ public:
   int ColorDiffsRC (jhcImg& rc, jhcImg& gm, const jhcImg& src) const;
   int RCDiff (jhcImg& dest, const jhcImg& src, double sc =1.0) const;
   int GMDiff (jhcImg& dest, const jhcImg& src, double sc =1.0) const;
+  int FleshDiffs (jhcImg& cb, jhcImg& cr, const jhcImg& src) const;
   int Sat (jhcImg& dest, const jhcImg& src, int ith =50) const;
   int VectSat (jhcImg& dest, const jhcImg& src, int ith =50) const;
   int Hue (jhcImg& dest, const jhcImg& src, int sth =25, int ith =50, int def =0) const;
@@ -86,6 +87,8 @@ public:
                int hdrop =10, int sdrop =20, int idrop =20) const;
   int SkinTone (jhcImg& dest, const jhcImg& src) const;
   int SkinTone2 (jhcImg& dest, const jhcImg& src) const;
+  int FleshArea (jhcImg& dest, const jhcImg& src, 
+                 int b0 =125, int b1 =140, int r0 =85, int r1 =120) const;
 
   // assembly and disassembly
   int CopyMono (jhcImg& dest, const jhcImg& src) const;

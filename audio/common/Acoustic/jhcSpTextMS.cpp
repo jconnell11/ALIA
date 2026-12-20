@@ -5,6 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 2011-2017 IBM Corporation
+// Copyright 2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -87,7 +88,7 @@ int jhcSpTextMS::BindTTS (const char *fname, const char *cfg, int start)
 
 const char *jhcSpTextMS::tts_version (char *spec, int ssz) const
 {
-  strcpy_s(spec, ssz, "1.30 Microsoft");
+  strcpy_s(spec, ssz, "1.35 Microsoft");
   return spec;
 }
 
@@ -350,13 +351,15 @@ void jhcSpTextMS::tts_cleanup ()
 ///////////////////////////////////////////////////////////////////////////
 
 //= Speak some message after filling in fields (like printf).
+// can alter pitch and/or rate of voice, both in range -10 to +10
 // queues utterance if already speaking, does not wait for completion
 // returns 1 if successful, 0 or negative for some error
 
-int jhcSpTextMS::tts_say (const char *msg)
+int jhcSpTextMS::tts_say (const char *msg, int pitch, int rate)
 {
   ISpVoice *voice = (ISpVoice *) v;
   WCHAR wide[200];
+  char tag[40], cmd[200] = "";
   ULONG q;
   int n = 0;
 
@@ -366,9 +369,23 @@ int jhcSpTextMS::tts_say (const char *msg)
   if (*msg == '\0')
     return 0;
 
-  // add in pitch value as XML tag then start speaking
-//  n = swprintf_s(wide, L"<pitch absmiddle=\"%d\"> ", pitch);
-  MultiByteToWideChar(CP_UTF8, 0, msg, -1, wide + n, 200 - n);
+  // add pitch and rate tags if needed
+  if (pitch != 0)
+    sprintf_s(cmd, "<pitch absmiddle=\"%d\">", __max(-10, __min(pitch, 10)));
+  if (rate != 0)
+  {
+    sprintf_s(tag, "<rate absspeed=\"%d\">", __max(-10, __min(rate, 10)));
+    strcat_s(cmd, tag);
+  }
+  n = (int) strlen(cmd);               // header length
+  strcat_s(cmd, msg);
+  if (rate != 0)
+    strcat_s(cmd, "</rate>");
+  if (pitch != 0)
+    strcat_s(cmd, "</pitch>");
+
+  // start speaking new message
+  MultiByteToWideChar(CP_UTF8, 0, cmd, -1, wide, 200);
   if (FAILED(voice->Speak(wide, SPF_ASYNC, &q)))
     return 0;
 

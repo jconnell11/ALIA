@@ -48,7 +48,7 @@
 // useful for determining eye contact and vetting face reco images
 // should be usable with other face finders besides OpenCV
 
-class jhcFrontal : protected jhcDraw, private jhcHist, private jhcResize, protected jhcStats
+class jhcFrontal : virtual protected jhcDraw, private jhcHist, private jhcResize, protected jhcStats
 {
 // PROTECTED MEMBER VARIABLES
 protected:

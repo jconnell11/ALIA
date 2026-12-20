@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 1999-2019 IBM Corporation
-// Copyright 2023 Etaoin Systems
+// Copyright 2023-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -252,7 +252,7 @@ int jhcParam::SaveVals (const char *file_name, const char *alt_tag, int prefix) 
   // determine line identifier to use
   if ((alt_tag == NULL) || (*alt_tag == '\0'))
     key = tag;
-  else if ((prefix <= 0) || (tag == NULL) || (*tag == '\0'))
+  else if ((prefix <= 0) || (*tag == '\0'))
     key = alt_tag;
   else 
     sprintf_s(mix, "%s%s", alt_tag, tag);
@@ -294,7 +294,7 @@ int jhcParam::RemVals (const char *file_name, const char *alt_tag, int prefix) c
   // determine line identifier to use
   if ((alt_tag == NULL) || (*alt_tag == '\0'))
     key = tag;
-  else if ((prefix <= 0) || (tag == NULL) || (*tag == '\0'))
+  else if ((prefix <= 0) || (*tag == '\0'))
     key = alt_tag;
   else 
     sprintf_s(mix, "%s%s", alt_tag, tag);
@@ -328,7 +328,7 @@ int jhcParam::LoadDefs (const char *file_name, const char *alt_tag, int prefix)
   // determine line identifier to use
   if ((alt_tag == NULL) || (*alt_tag == '\0'))
     key = tag;
-  else if ((prefix <= 0) || (tag == NULL) || (*tag == '\0'))
+  else if ((prefix <= 0) || (*tag == '\0'))
     key = alt_tag;
   else 
     sprintf_s(mix, "%s%s", alt_tag, tag);

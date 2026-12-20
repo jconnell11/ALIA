@@ -44,8 +44,8 @@ jhcSpeaker::jhcSpeaker ()
   int i;
 
   // no person tracker bound or foreign mic
-  s3 = NULL;
-  m0 = NULL;
+  ppl = NULL;
+  m0  = NULL;
 
   // assign logical unit numbers to local mics
   for (i = 0; i < amax; i++)
@@ -212,7 +212,7 @@ int jhcSpeaker::Analyze (int voice)
   int i, n, win = -1;
 
   // sanity check
-  if (s3 == NULL)
+  if (ppl == NULL)
     return Fatal("Unbound person detector in jhcSpeaker::Analyze");
 
   // see if new speaker should be sought
@@ -242,7 +242,7 @@ int jhcSpeaker::Analyze (int voice)
   // record presumed speaker and whether newly determined
   if (win < 0)
     return -1;
-  spk = s3->PersonID(win, 1);
+  spk = ppl->GetID(win);
   det = 1;
   return spk;
 }
@@ -253,17 +253,17 @@ int jhcSpeaker::Analyze (int voice)
 
 int jhcSpeaker::pick_dude (const jhcGenMic& m, double& best) const
 {
-  const jhcMatrix *hd;
+  jhcMatrix hd(4);
   double d;
-  int i, n = s3->PersonLim(1), win = -1;
+  int i, n = ppl->NumPeople(), win = -1;
 
   // scan through all currently valid heads
   for (i = 0; i < n; i++)
-    if (s3->PersonOK(i, 1))
+    if (ppl->Okay(i))
     {
       // find closest beam point in world coords and see if valid
-      hd = (const jhcMatrix *) s3->GetPerson(i, 1);
-      if ((d = m.ClosestPt(NULL, *hd, 1, 1)) < 0.0)
+      ppl->HeadXYZ(hd, i);
+      if ((d = m.ClosestPt(NULL, hd, 1, 1)) < 0.0)
         continue;
 
       // compare to best so far and save index
@@ -288,9 +288,11 @@ int jhcSpeaker::MicsMap (jhcImg& dest, int invert) const
   int i;
 
   // sanity check
-  if (s3 == NULL)
+  if (ppl == NULL)
     return Fatal("Unbound person detector in jhcSpeaker::MicsMap");
-  if (!dest.SameFormat(s3->ParseWid(), s3->ParseHt(), 1))
+  if (ohd == NULL)
+    return Fatal("Unbound overhead map in jhcSpeaker::MicsMap");
+  if (!dest.SameFormat(ohd->MapW(), ohd->MapH(), 1))
     return Fatal("Bad input to jhcSpeaker::MicsMap");
 
   // find microphone(s) in map coords
@@ -314,12 +316,12 @@ void jhcSpeaker::draw_mic (jhcImg& dest, const jhcGenMic& m, int invert) const
   double nex, ney, sex, sey, swx, swy, nwx, nwy;
 
   // figure out mic array size in pixels
-  sc = s3->I2P(1.0);
+  sc = ohd->PPI();
   hh  = 0.5 * sc * ht;
   hw0 = 0.5 * sc * wid;
 
   // get mic center in map coordinates
-  mid.MatVec(s3->ToMap(), m.Location());
+  ohd->MapXYZ(mid, m.Location());
   x = ((invert <= 0) ? mid.X() : dest.XLim() - mid.X());
   y = ((invert <= 0) ? mid.Y() : dest.YLim() - mid.Y());
 
@@ -364,7 +366,7 @@ int jhcSpeaker::SoundMap (jhcImg& dest, int invert, int src) const
   int i;
 
   // sanity check
-  if (!dest.SameFormat(s3->ParseWid(), s3->ParseHt(), 1))
+  if (!dest.SameFormat(ohd->MapW(), ohd->MapH(), 1))
     return Fatal("Bad input to jhcSpeaker::SoundMap");
 
   // find microphone(s) in map coords
@@ -388,17 +390,17 @@ void jhcSpeaker::map_beam (jhcImg& dest, const jhcGenMic& m, int invert, int src
   int col = ((src <= 0) ? -2 : ((src == 1) ? -4 : -3));
 
   // get base in overhead screen coordinates
-  pos.MatVec(s3->ToMap(), m.Location());
+  ohd->MapXYZ(pos, m.Location());
 
   // small distance behind microphone (for 360 degree devices)
   back.RelVec3(m.Location(), rev * c, rev * s, 0.0);
-  pos.MatVec(s3->ToMap(), back);
+  ohd->MapXYZ(pos, back);
   bx = ((invert <= 0) ? pos.X() : dest.XLim() - pos.X());
   by = ((invert <= 0) ? pos.Y() : dest.YLim() - pos.Y());
 
   // find end of long ray
   tip.RelVec3(m.Location(), len * c, len * s, 0.0);
-  pos.MatVec(s3->ToMap(), tip);
+  ohd->MapXYZ(pos, tip);
   tx = ((invert <= 0) ? pos.X() : dest.XLim() - pos.X());
   ty = ((invert <= 0) ? pos.Y() : dest.YLim() - pos.Y());
 
@@ -418,7 +420,7 @@ int jhcSpeaker::SoundCam (jhcImg& dest, int view, int rev, int src) const
   // check arguments
   if (!dest.Valid(1, 3))
     return Fatal("Bad images to jhcSpeaker::SoundCam");
-  s3->SetColorGeom(view);
+  ohd->ViewGeom(view);
 
   // go through all valid microphones
   if (m0 != NULL)
@@ -438,12 +440,13 @@ void jhcSpeaker::front_beam (jhcImg& dest, const jhcGenMic& m, int rev, int src)
 {
   jhcMatrix tip(4), rel(4);
   double rads = D2R * (m.Dir(src) + m.Pan() + 90.0), len = 72.0;   // 6 feet
-  double tx, ty, sc = dest.YDim() / (double) s3->InputH();
+  double tx, ty, sc = dest.YDim() / (double) ohd->ViewH();
 
   // find end of long ray in screen coordinates
   tip.RelVec3(m.Location(), len * cos(rads), len * sin(rads), 0.0);
-  s3->BeamCoords(rel, tip);
-  s3->ImgPt(tx, ty, rel, sc);
+  ohd->SensorXYZ(rel, tip);
+  if (ohd->ViewPt(tx, ty, rel, sc) < 0)
+    return;
   if (rev > 0)
     tx = dest.XLim() - tx;
 
@@ -464,9 +467,9 @@ int jhcSpeaker::OffsetsMap (jhcImg& dest, int trk, int invert, int src, int styl
   int i;
 
   // check arguments
-  if (s3 == NULL)
+  if (ppl == NULL)
     return Fatal("Unbound person detector in jhcSpeaker::OffsetsMap");
-  if (!dest.SameFormat(s3->ParseWid(), s3->ParseHt(), 1))
+  if (!dest.SameFormat(ohd->MapW(), ohd->MapH(), 1))
     return Fatal("Bad input to jhcSpeaker::OffsetsMap");
 
   // go through all valid microphones
@@ -484,10 +487,9 @@ int jhcSpeaker::OffsetsMap (jhcImg& dest, int trk, int invert, int src, int styl
 
 void jhcSpeaker::map_off (jhcImg& dest, const jhcGenMic& m, int trk, int invert, int src, int style) const
 {
-  jhcMatrix lims(4), arr(4), hit(4), pt(4);
-  const jhcMatrix *hd;
+  jhcMatrix lims(4), arr(4), hit(4), pt(4), hd(4);
   double sz, circ = 6.0;
-  int i, id, n = s3->PersonLim(trk);
+  int i, id, n = ppl->NumPeople(trk);   
 
   // ignore raw beam request if no samples received
   if ((style <= 0) && (m.CommOK() <= 0))
@@ -495,23 +497,23 @@ void jhcSpeaker::map_off (jhcImg& dest, const jhcGenMic& m, int trk, int invert,
   lims.SetVec3(dest.XLim(), dest.YLim(), 0.0);
 
   // find microphone in map coords
-  arr.MatVec(s3->ToMap(), m.Location());
+  ohd->MapXYZ(arr, m.Location());
   if (invert > 0)
     arr.CompVec3(lims);
-  sz = s3->I2P(0.5 * circ);
+  sz = 0.5 * circ * ohd->PPI();
 
   // possibly generate a beam for each person
   for (i = 0; i < n; i++)
-    if ((id = s3->PersonID(i, 1)) > 0)
+    if ((id = ppl->GetID(i)) > 0)
       if ((src <= 2) || (id == spk))
       {
         // find closest point to a person (if valid match)
-        hd = (const jhcMatrix *) s3->GetPerson(i, trk);
-        if (m.ClosestPt(&pt, *hd, src, 1) < 0.0)
+        ppl->HeadXYZ(hd, i);
+        if (m.ClosestPt(&pt, hd, src, 1) < 0.0)
           continue;
 
         // convert to map coordinates (and possibly invert display)
-        hit.MatVec(s3->ToMap(), pt);
+        ohd->MapXYZ(hit, pt);
         if (invert > 0)
           hit.CompVec3(lims);
 
@@ -536,11 +538,11 @@ int jhcSpeaker::OffsetsCam (jhcImg& dest, int view, int trk, int rev, int src, i
   int i;
 
   // check arguments
-  if (s3 == NULL)
+  if (ppl == NULL)
     return Fatal("Unbound person detector in jhcSpeaker::OffsetsCam");
   if (!dest.Valid(1, 3))
     return Fatal("Bad images to jhcSpeaker::OffsetsCam");
-  s3->SetColorGeom(view);
+  ohd->ViewGeom(view);
 
   // go through all valid microphones
   if (m0 != NULL)
@@ -558,12 +560,11 @@ int jhcSpeaker::OffsetsCam (jhcImg& dest, int view, int trk, int rev, int src, i
 
 void jhcSpeaker::front_off (jhcImg& dest, const jhcGenMic& m, int trk, int rev, int src, int style) const
 {
-  jhcMatrix rel(4), pt(4);
+  jhcMatrix rel(4), pt(4), hd(4);
   jhcRoi box;
-  const jhcMatrix *hd;
   double cx, cy, sz, circ = 6.0;
-  double sc = dest.YDim() / (double) s3->InputH();
-  int i, id, xlim = dest.XLim(), n = s3->PersonLim(trk);
+  double sc = dest.YDim() / (double) ohd->ViewH();
+  int i, id, xlim = dest.XLim(), n = ppl->NumPeople(trk);
 
   // ignore raw beam request if no samples received
   if ((style <= 0) && (m.CommOK() <= 0))
@@ -571,18 +572,19 @@ void jhcSpeaker::front_off (jhcImg& dest, const jhcGenMic& m, int trk, int rev, 
 
   // possibly generate a beam for each person
   for (i = 0; i < n; i++)
-    if ((id = s3->PersonID(i, 1)) > 0)
+    if ((id = ppl->GetID(i)) > 0)
       if ((src <= 2) || (id == spk))
       {
         // find closest point to a person (if valid match)
-        hd = (const jhcMatrix *) s3->GetPerson(i, trk);
-        if (m.ClosestPt(&pt, *hd, src, 1) < 0.0)
+        ppl->HeadXYZ(hd, i);
+        if (m.ClosestPt(&pt, hd, src, 1) < 0.0)
           continue;
 
         // convert to map coordinates 
-        s3->BeamCoords(rel, pt);
-        s3->ImgPt(cx, cy, rel, sc);
-        sz = 0.5 * circ * s3->ImgScale(pt, sc);
+        ohd->SensorXYZ(rel, pt);
+        if (ohd->ViewPt(cx, cy, rel, sc) < 0)
+          continue;
+        sz = 0.5 * circ * ohd->ViewScale(pt, sc);
         if (rev > 0)
           cx = xlim - cx;
 

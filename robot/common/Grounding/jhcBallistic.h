@@ -167,7 +167,7 @@ private:
   // utilities
   int set_degs (double& ang, const jhcAliaDesc *amt) const;
   int set_inches (double& dist, const jhcAliaDesc *amt, double clip) const;
-  bool stuck (int i, double err, double prog, int start, int mid);
+  int stuck (int i, double err, double prog, int start, int mid);
   int err_hw (const char *sys);
 
 };

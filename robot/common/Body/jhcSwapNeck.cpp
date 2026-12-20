@@ -43,10 +43,33 @@ jhcSwapNeck::~jhcSwapNeck ()
 jhcSwapNeck::jhcSwapNeck ()
 {
   nok = 1;
+  Defaults();
   Reset();
   p0 = 0.0;
   t0 = 0.0;
-  stable = 1.0;
+  stable = 0.0;
+}
+
+
+///////////////////////////////////////////////////////////////////////////
+//                         Processing Parameters                         //
+///////////////////////////////////////////////////////////////////////////
+
+//= Parameters used for basic motion commands.
+
+int jhcSwapNeck::ang_params (const char *fname)
+{
+  jhcParam *ps = &aps;
+  int ok;
+
+  ps->SetTag("neck_lims", 0);
+  ps->NextSpecF( &pan_min,  -180.0, "Pan right limit (deg)");  
+  ps->NextSpecF( &pan_max,   180.0, "Pan left limit (deg)");  
+  ps->NextSpecF( &tilt_min, -180.0, "Tilt down limit (deg)");  
+  ps->NextSpecF( &tilt_max,  180.0, "Tilt up limit (deg)");  
+  ok = ps->LoadDefs(fname);
+  ps->RevertAll();
+  return ok;
 }
 
 
@@ -74,6 +97,7 @@ void jhcSwapNeck::Reset ()
   // desired neck angles
   def_cmd();
   Issue();  
+  tcmd = jms_now();
 }
 
 
@@ -157,7 +181,7 @@ void jhcSwapNeck::DirCmd (float& pcmd, float& tcmd, float& pvel, float& tvel, in
 
 void jhcSwapNeck::Update ()
 {
-  double dr, dt = 0.0, rmix = 1.0, slow = 10.0;
+  double dr, dt = 0.0, rmix = 1.0, slow = 20.0;  // slow was 10
   UL32 last = tupd;
 
   // save previous neck angles
@@ -177,7 +201,8 @@ void jhcSwapNeck::Update ()
   {
     dt = jms_secs(tupd, last);
     dr = fabs(pang - p0) + fabs(tang - t0);      // always positive
-    dps += rmix * ((dr / dt) - dps); 
+    if (dt > 0.0)
+      dps += rmix * ((dr / dt) - dps); 
   }
 
   // update stable time
@@ -212,6 +237,10 @@ void jhcSwapNeck::Issue ()
   plock0 = plock;
   tlock0 = tlock;
   glock0 = glock;
+
+  // record last time conscious (high priority) command issued 
+  if (__max(glock, __max(plock, tlock)) >= 100)
+    tcmd = jms_now();
 }
 
 
@@ -329,7 +358,8 @@ int jhcSwapNeck::GazeAt (double wx, double wy, double wz, double lift, double ra
 
 int jhcSwapNeck::GazeSoft (double pan, double tilt, double rate, int bid, double soft)
 {
-  double pf = __min(PanErr(pan, 1) / soft, 1.0), tf =  __min(PanErr(pan, 1) / soft, 1.0); 
+  double pf = __min( PanErr(pan, 1) / soft, 1.0);
+  double tf = __min(TiltErr(pan, 1) / soft, 1.0);
   int pok, tok;
 
   pok = PanTarget(pan, pf * rate, bid);
@@ -354,11 +384,12 @@ int jhcSwapNeck::GazeSoft (const jhcMatrix& targ, double lift, double rate, int 
 ///////////////////////////////////////////////////////////////////////////
 
 //= Return error (in degs) between current pan and goal angle.
-// can optionally give absolute value
+// can optionally give absolute value 
 
 double jhcSwapNeck::PanErr (double pan, int abs) const   
 {
-  double err = norm_ang(Pan() - pan); 
+  double p = __max( pan_min, __min(pan,   pan_max));
+  double err = norm_ang(Pan() - p); 
 
   return((abs > 0) ? fabs(err) : err);
 }
@@ -369,7 +400,8 @@ double jhcSwapNeck::PanErr (double pan, int abs) const
 
 double jhcSwapNeck::TiltErr (double tilt, int abs) const 
 {
-  double err = norm_ang(Tilt() - tilt); 
+  double t = __max(tilt_min, __min(tilt, tilt_max));
+  double err = norm_ang(Tilt() - t); 
   
   return((abs > 0) ? fabs(err) : err);
 }
@@ -389,12 +421,22 @@ double jhcSwapNeck::norm_ang (double degs) const
 }
 
 
-//= Gives the max absolute pan or tilt error between current gaze and target position.
+//= Find maximum of pan and tilt absolute errors wrt given target angles.
+// can clip error based on physically achievable gaze limits  
 
-double jhcSwapNeck::GazeErr (const jhcMatrix& targ, double lift, int abs) const
+double jhcSwapNeck::GazeErr (double pan, double tilt) const
+{
+  return __max(PanErr(pan, 1), TiltErr(tilt, 1));
+}
+
+
+//= Gives the max absolute pan or tilt error between current gaze and target position.
+// can clip error based on physically achievable tilt limits  
+
+double jhcSwapNeck::GazeErr (const jhcMatrix& targ, double lift) const
 {
   jhcMatrix diff(4);
-  double cp, ct, big;
+  double cp, ct, p, t, p2, t2;
 
   if (!targ.Vector(4))
     Fatal("Bad input to jhcSwapNeck::GazeErr");
@@ -407,11 +449,26 @@ double jhcSwapNeck::GazeErr (const jhcMatrix& targ, double lift, int abs) const
   diff.RotPan3(-pang);
   diff.RotTilt3(-tang);
 
-  // resolve into angles RELATIVE to camera axis
+  // resolve into angles RELATIVE to camera axis (signed)
   cp = R2D * atan2(diff.X(), diff.Y());
   ct = R2D * atan2(diff.Z(), diff.Y());
-  big = ((fabs(cp) > fabs(ct)) ? cp : ct);
-  return((abs > 0) ? fabs(big) : big);
+
+  // possibly forgive some angular offset if not reachable
+  p = pang + cp;
+  t = tang + ct;
+  p2 = __max( pan_min, __min(p,  pan_max));
+  t2 = __max(tilt_min, __min(t, tilt_max));
+  cp = p2 - pang;
+  ct = t2 - tang;
+
+  // find biggest absolute deviation 
+  return __max(fabs(cp), fabs(ct));
 }
 
 
+//= Report how long since conscious command (bid >= 100) was issued.
+
+double jhcSwapNeck::LastCmd () const 
+{
+  return jms_elapsed(tcmd);
+}

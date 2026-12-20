@@ -111,11 +111,11 @@ int jhcSceneVis::gaze_params (const char *fname)
   ps->NextSpecF( &xbd,      0.1,  "X border inset for orient");       // was 0.2
   ps->NextSpecF( &ybd,      0.1,  "Y border inset for orient");
   ps->NextSpecF( &dwell,    0.15, "Stable gaze for features (sec)");  // was 10 cyc
-  ps->NextSpecF( &survey,   0.7,  "Stable gaze for scene (SEC)");     // VisGrok::ign + SmTrack::gone
+  ps->NextSpecF( &survey,   0.7,  "Stable gaze for scene (sec)");     // VisGrok::ign + SmTrack::gone
   ps->NextSpec4( &gbid,    50,    "Object-of-interest gaze bid");
 
-  ps->NextSpecF( &prog,     1.0, "Improvement for progress (deg)");
-  ps->NextSpecF( &stim,     1.0, "Give up if no progress (sec)");    // was 0.5
+  ps->NextSpecF( &prog,     1.0,  "Improvement for progress (deg)");
+  ps->NextSpecF( &stim,     1.0,  "Give up if no progress (sec)");    // was 0.5
   ok = ps->LoadDefs(fname);
   ps->RevertAll();
   return ok;
@@ -351,7 +351,7 @@ int jhcSceneVis::local_status (const jhcAliaDesc& desc, int i)
 // expected position of objects already adjusted by jhcVisGrok::umwelt2()
 // "visible" = currently tracked, not necessarily in field of view
 // keep object 3D locations if outside field of view (unless too far)
-// potentially erases objects if in field of view but no t detected
+// potentially erases objects if in field of view but not detected
 
 void jhcSceneVis::update_objs ()
 {
@@ -367,7 +367,7 @@ void jhcSceneVis::update_objs ()
       mark_gone(id);
 
   // determine whether each tracked object is likely visible currently
-  // Note: possibly move this part to jhcVisRWI like adjust_heads
+  // Note: possibly move this part to jhcVisGrok like adjust_heads
   nt = sobj->ObjLimit();
   sobj->SetColorGeom(-1);                        // rangefinder
   for (t = 0; t < nt; t++)
@@ -382,19 +382,21 @@ void jhcSceneVis::update_objs ()
 
 
 //= Tells if object is not reasonably centered in camera view.
-// used to check object bounding box corners, now just checks centroid
 // NOTE: need to call sobj->SetColorGeom(-1) first to handle head moves
 
 int jhcSceneVis::in_view (int t) const
 {
-  double ix, iy;
+  jhcRoi box;
   int iw = 640, ih = 480;
 
   if (t < 0)
     return 0;
-  sobj->CamMid(ix, iy, t, ih);                   // was CamBox
-  if ((ix < (xbd * iw)) || (ix >= ((1.0 - xbd) * iw)) ||
-      (iy < (ybd * ih)) || (iy >= ((1.0 - ybd) * ih)))
+//  if (sobj->CamMid(ix, iy, t, ih) < 0)           // just centroid
+//    return 0;
+  if (sobj->CamBox(box, t, ih) < 0)    
+    return 0;
+  if ((box.RoiX() < (xbd * iw)) || (box.RoiX2() >= ((1.0 - xbd) * iw)) ||
+      (box.RoiY() < (ybd * ih)) || (box.RoiY2() >= ((1.0 - ybd) * ih)))
     return 0;
   return 1;
 }
@@ -515,7 +517,7 @@ int jhcSceneVis::alert_close ()
     gt0 = 0;
     rpt->StartNote();
     std_props(obj, born);
-    rpt->NewDeg(obj, "hq", "close", ((dist < dist0) ? "very" : NULL)); 
+    rpt->NewDeg(obj, "hq", "close", ((dist < dist0) ? "very" : NULL), 0, 1.0, 1); 
     rpt->FinishNote();
     return 1;
   }

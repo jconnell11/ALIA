@@ -318,7 +318,7 @@ int jhcAssocMem::next_halo (jhcAliaRule **r, jhcBindings **b, jhcBindings& list,
 //= Create a speculative new rule with condition "ctx" and result "fact".
 // returns 1 if added, 0 if rejected for some reason
 
-int jhcAssocMem::BuildRule (const jhcGraphlet& ctx, const jhcGraphlet& fact, double conf)
+int jhcAssocMem::SpecRule (const jhcGraphlet& ctx, const jhcGraphlet& fact, double conf)
 {
   char date[40];
   jhcGraphlet pat;

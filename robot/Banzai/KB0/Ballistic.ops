@@ -419,3 +419,30 @@ OP 31 - "To look around visually search downward"
                -dir-> act-2 ]
 
 
+// -------------------------------------------
+
+OP 32 - "To let go open the hand"
+  trig:
+    DO[ fcn-1 -lex-  let go
+              -fcn-> act-2 ]
+-----------------
+  FIND[  obj-5
+        kind-6 -lex-  hand
+               -ako-> obj-5 ]
+    DO[ fcn-3 -lex-  open
+              -fcn-> act-4
+        act-4 -obj-> obj-5 ]
+
+
+OP 33 - "To drop it open the hand"
+  trig:
+    DO[ fcn-1 -lex-  drop
+              -fcn-> act-2
+        act-2 -obj-> obj-3 ]
+-----------------
+  FIND[  obj-6
+        kind-7 -lex-  hand
+               -ako-> obj-6 ]
+    DO[ fcn-4 -lex-  open
+              -fcn-> act-5
+        act-5 -obj-> obj-6 ]

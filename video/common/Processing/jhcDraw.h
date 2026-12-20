@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 1999-2020 IBM Corporation
-// Copyright 2022-2025 Etaoin Systems
+// Copyright 2022-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -24,6 +24,8 @@
 #pragma once
 
 #include "jhcGlobal.h"
+
+#include "Data/jhcArr.h"
 #include "Data/jhcImg.h"
 
 
@@ -129,6 +131,14 @@ public:
   // masks
   int Outline (jhcImg& dest, const jhcImg& src, int th =0, int r =255, int g =255, int b =255) const; 
   int Emphasize (jhcImg& dest, const jhcImg& src, const jhcImg& data, int th =0, int dr =0, int dg =80, int db =0) const;
+
+  // graphing arrays
+  int Graph (jhcImg& dest, const jhcArr& src, int maxval =0, int col =0, int bd =0) const;
+  int GraphMark (jhcImg& dest, double bin, int n, int col =1, double ht =1.0, int bd =0) const;
+  int GraphVal (jhcImg& dest, double lvl, int maxval, int col =0, int bd =0) const;
+  int GraphV (jhcImg& dest, const jhcArr& src, int maxval =0, int col =0, int bd =0) const;
+  int GraphMarkV (jhcImg& dest, double bin, int n, int col =1, double ht =1.0, int bd =0) const;
+  int GraphValV (jhcImg& dest, double lvl, int maxval, int col =0, int bd =0) const;
 
 
 // PRIVATE MEMBER FUNCTIONS

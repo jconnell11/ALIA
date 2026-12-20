@@ -108,6 +108,8 @@ JSP_ACT jhcNetBuild::Convert (const char *alist, const char *sent)
     return greet_tag();
   if (HasSlot(alist, "BYE"))           // simple farewell
     return farewell_tag();
+  if (HasSlot(alist, "REPEAT"))        // say again
+    return repeat_tag();
   if (HasSlot(alist, "ATTN"))          // calling robot name
     return hail_tag();
 
@@ -365,6 +367,35 @@ JSP_ACT jhcNetBuild::huh_tag () const
   atree->AddFocus(ch);
   atree->BuildIn(NULL);
   return JSP_NONE;
+}
+
+
+//= Generate speech act for user confusion about what was said.
+// <pre>
+//   NOTE[ input-1 -lex-  understand
+//                 -asp-  neg
+//                 -agt-> user-3
+//                 -obj-> self-1 ]
+// </pre>
+
+JSP_ACT jhcNetBuild::repeat_tag () const
+{
+  jhcActionTree *atree = &(core->atree);
+  jhcAliaChain *ch = new jhcAliaChain;
+  jhcAliaDir *dir = new jhcAliaDir;
+  jhcNetNode *n;
+ 
+  // fill in details of the speech act
+  atree->BuildIn(dir->key);
+  n = atree->MakeAct("understand", 1);
+  n->AddArg("agt", atree->Human());               // in WMEM since NOTE
+  n->AddArg("obj", atree->Robot());               // in WMEM since NOTE
+
+  // add completed structure to attention buffer
+  ch->BindDir(dir);
+  atree->AddFocus(ch);
+  atree->BuildIn(NULL);
+  return JSP_RPT;
 }
 
 

@@ -2165,7 +2165,7 @@ void CBanzaiDoc::OnRoomPersonmap()
 {
 	jhcPickVals dlg;
 
-  dlg.EditParams(((ec.rwi).s3).mps); 
+  dlg.EditParams(((ec.rwi).fn).mps); 
 }
 
 
@@ -2175,7 +2175,7 @@ void CBanzaiDoc::OnPeopleChest()
 {
 	jhcPickVals dlg;
 
-  dlg.EditParams(((ec.rwi).s3).bps); 
+  dlg.EditParams(((ec.rwi).fn).bps); 
 }
 
 
@@ -2185,7 +2185,7 @@ void CBanzaiDoc::OnPeopleHead()
 {
 	jhcPickVals dlg;
 
-  dlg.EditParams(((ec.rwi).s3).hps); 
+  dlg.EditParams(((ec.rwi).fn).hps); 
 }
 
 
@@ -2195,7 +2195,7 @@ void CBanzaiDoc::OnPeopleShoulder()
 {
 	jhcPickVals dlg;
 
-  dlg.EditParams(((ec.rwi).s3).sps); 
+  dlg.EditParams(((ec.rwi).fn).sps); 
 }
 
 
@@ -2205,7 +2205,7 @@ void CBanzaiDoc::OnRoomHeadtrack()
 {
 	jhcPickVals dlg;
 
-  dlg.EditParams(((ec.rwi).s3).tps); 
+  dlg.EditParams(((ec.rwi).fn).tps); 
 }
 
 
@@ -2401,7 +2401,7 @@ void CBanzaiDoc::OnAttentionEnrolllive()
 
 void CBanzaiDoc::OnDepthTrackhead()
 {
-  jhcStare3D *s3 = &((ec.rwi).s3);
+  jhcStare3D *s3 = &((ec.rwi).fn);
   jhcImg map, parts, col;
   jhcMatrix cam(4), dir(4), targ(4);
   double pan = 0.0, tilt = 0.0, dist = 0.0, side = 50.0, turn = 30.0;
@@ -2495,7 +2495,7 @@ void CBanzaiDoc::OnDepthTrackhead()
 
 void CBanzaiDoc::OnDepthPersonmap()
 {
-  jhcStare3D *s3 = &((ec.rwi).s3);
+  jhcStare3D *s3 = &((ec.rwi).fn);
   jhcFaceName *fn = &((ec.rwi).fn);
   jhcEliBase *b = &(eb->base);
   jhcImg map, col;
@@ -2585,7 +2585,7 @@ void CBanzaiDoc::OnDepthPersonmap()
 
 void CBanzaiDoc::OnPeopleSpeaking()
 {
-  jhcStare3D *s3 = &((ec.rwi).s3);
+  jhcStare3D *s3 = &((ec.rwi).fn);
   jhcSpeaker *tk = &((ec.rwi).tk);
   jhcImg map, col;
   jhcMatrix pos(4), dir(4);
@@ -3621,7 +3621,7 @@ void CBanzaiDoc::OnVisualPrimarycolors()
 void CBanzaiDoc::OnSurfacePicktable()
 {
   jhcVisGrok *rwi = &(ec.rwi);
-  jhcStare3D *s3 = &(rwi->s3);
+  jhcStare3D *s3 = &(rwi->fn);
   jhcTable *tab = &(rwi->tab);
   jhcImg surf, map2;
   jhcRoi box;
@@ -3672,7 +3672,7 @@ void CBanzaiDoc::OnSurfacePicktable()
       if (tab->tsel >= 0)
       {
         // valid surface sensing area and travel corridor 
-        (rwi->s3).BeamEmpty(surf, tab->SurfHt(), 1, -7);
+        (rwi->fn).BeamEmpty(surf, tab->SurfHt(), 1, -7);
 //        dist = (ec.man).surf_gap();
         dist = (rwi->nav).Forward();
         rect = ROUND((dist + (ec.man).prow) / tab->wipp);
@@ -3703,7 +3703,7 @@ void CBanzaiDoc::OnSurfacePicktable()
       d.GraphValV(200, 0, 4);
       d.GraphMarkV(s3->I2Z(tab->ztab), 1);
       d.GraphMarkV(tab->i2z(hp0), 2, 0.5);
-     
+
       // prompt for new sensors
       rwi->Issue();
     }
@@ -4208,7 +4208,7 @@ void CBanzaiDoc::OnMotionCalibarm()
       // find slope of forearm in depth image
       ec.ImgJt(lx, ly, 2);
       ec.ImgJt(wx, wy, 3);
-      tilt = ((ec.rwi).s3).LineTilt((ec.body).Range(), lx, ly, wx, wy, 0.2, 0.8);
+      tilt = ((ec.rwi).fn).LineTilt((ec.body).Range(), lx, ly, wx, wy, 0.2, 0.8);
       if (tilt >= 360.0)
         tsm = 360.0;
       else if (tsm >= 360.0)
@@ -4242,7 +4242,7 @@ void CBanzaiDoc::OnMotionCalibarm()
         if (step == 0)                 
         {
           sz = ec.ImgJt(sx, sy, 0);
-          ((ec.rwi).s3).WorldPt(px, py, z, mx, my, sz);              // move shoulder center 
+          ((ec.rwi).fn).WorldPt(px, py, z, mx, my, sz);              // move shoulder center 
           arm->SetX0(px);
           arm->SetY0(py);
         }
@@ -4548,7 +4548,7 @@ void CBanzaiDoc::OnManipulationAdjustz()
         d.ShowGrid((ec.body).Color(),      0, 0, 0,    "Surface at %3.1f\"  --  hovering at %3.1f\"", tz, fork->LiftErr(tz, 0));
         d.GraphGridV(((ec.rwi).tab).hhist, 1, 0, 0, 0, "Height clusters = %3.1f in", ((ec.rwi).tab).ztab);
         d.GraphValV(200, 0, 4);
-        d.GraphMarkV(((ec.rwi).s3).I2Z(((ec.rwi).tab).ztab), 1);
+        d.GraphMarkV(((ec.rwi).fn).I2Z(((ec.rwi).tab).ztab), 1);
         d.GraphMarkV(((ec.rwi).tab).i2z(hp0), 2, 0.5);
       }
 

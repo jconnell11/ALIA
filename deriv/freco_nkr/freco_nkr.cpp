@@ -59,7 +59,7 @@
 #include "Data/jhcImg.h"               // common video
 #include "Processing/jhcResize.h"
 
-#include "Face/freco_nkr.h"
+#include "freco_nkr.h"
 
 
 // local function prototypes

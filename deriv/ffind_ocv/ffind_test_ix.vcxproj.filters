@@ -25,9 +25,6 @@
     <Filter Include="Source Files\common video\Interface">
       <UniqueIdentifier>{86b47031-6d51-4a14-aab2-319f4f706f71}</UniqueIdentifier>
     </Filter>
-    <Filter Include="Header Files\common video\Face">
-      <UniqueIdentifier>{7440bb41-ed04-4305-ab25-9c33084bf470}</UniqueIdentifier>
-    </Filter>
     <Filter Include="Header Files\common video\Processing">
       <UniqueIdentifier>{ea83d20c-adec-4877-bc82-b655d8cc6425}</UniqueIdentifier>
     </Filter>
@@ -66,6 +63,9 @@
     <ClCompile Include="..\..\video\common\jhc_conio.cpp">
       <Filter>Source Files\common video</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\video\common\Data\jhcArr.cpp">
+      <Filter>Source Files\common video\Data</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <ClInclude Include="..\..\video\common\Data\jhcBitMacros.h">
@@ -95,9 +95,6 @@
     <ClInclude Include="..\..\video\common\Processing\jhcLabel.h">
       <Filter>Header Files\common video\Processing</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\video\common\Face\ffind_ocv.h">
-      <Filter>Header Files\common video\Face</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\video\common\jhc_conio.h">
       <Filter>Header Files\common video</Filter>
     </ClInclude>
@@ -109,6 +106,12 @@
     </ClInclude>
     <ClInclude Include="..\..\video\common\Processing\jhc_font.h">
       <Filter>Header Files\common video\Processing</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\video\common\Data\jhcArr.h">
+      <Filter>Header Files\common video\Data</Filter>
+    </ClInclude>
+    <ClInclude Include="ffind_ocv.h">
+      <Filter>Header Files\common video\Interface</Filter>
     </ClInclude>
   </ItemGroup>
 </Project>

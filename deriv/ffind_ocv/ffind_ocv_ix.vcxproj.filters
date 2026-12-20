@@ -86,9 +86,6 @@
     <ClInclude Include="..\..\video\common\Data\jhcRoi.h">
       <Filter>Header Files\common video\Data</Filter>
     </ClInclude>
-    <ClInclude Include="..\..\video\common\Face\ffind_ocv.h">
-      <Filter>Header Files\common video\Face</Filter>
-    </ClInclude>
     <ClInclude Include="..\..\video\common\Face\jhcFFind.h">
       <Filter>Header Files\common video\Face</Filter>
     </ClInclude>
@@ -100,6 +97,9 @@
     </ClInclude>
     <ClInclude Include="..\..\video\common\Interface\jprintf.h">
       <Filter>Header Files\common video\Interface</Filter>
+    </ClInclude>
+    <ClInclude Include="ffind_ocv.h">
+      <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
   <ItemGroup>

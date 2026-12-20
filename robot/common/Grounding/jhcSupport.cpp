@@ -552,13 +552,6 @@ double jhcSupport::scan_suitable (int dqnt, int hqnt, double d0)
   tab->InitSurf();
   while ((rng = tab->NextSurf()) >= 0.0)
   {
-/*
-    if (tab->SurfHt() < mlth)                     // ignore floor
-{
-printf("  scan_suitable: ignore floor at %3.1f in [%3.1f]?\n", tab->SurfHt(), mlth); 
-//      continue;
-}
-*/
     if ((dqnt > 0) && (rng > dhi[dqnt]))
       break;                                      // too far
     if ((rng > d0) && (rng >= dlo[dqnt]))

@@ -570,6 +570,18 @@
     <ClInclude Include="..\..\robot\common\Environ\jhcVisMotion.h">
       <Filter>Header Files\common robot\Environ</Filter>
     </ClInclude>
+    <ClInclude Include="..\..\robot\common\People\dude_trk.h">
+      <Filter>Header Files\common robot\People</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\robot\common\People\jhcDudeDLL.h">
+      <Filter>Header Files\common robot\People</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\robot\common\People\jhcPeople.h">
+      <Filter>Header Files\common robot\People</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\robot\common\Depth\jhcAreaMap.h">
+      <Filter>Header Files\common robot\Depth</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="..\..\video\common\Interface\jhcMessage.cpp">
@@ -914,12 +926,18 @@
     <ClCompile Include="..\..\robot\common\Environ\jhcVisMotion.cpp">
       <Filter>Source Files\common robot\Environ</Filter>
     </ClCompile>
+    <ClCompile Include="..\..\robot\common\People\jhcDudeDLL.cpp">
+      <Filter>Source Files\common robot\People</Filter>
+    </ClCompile>
   </ItemGroup>
   <ItemGroup>
     <Library Include="res\libffind_ocv.so">
       <Filter>Resource Files</Filter>
     </Library>
     <Library Include="res\libfreco_nkr.so">
+      <Filter>Resource Files</Filter>
+    </Library>
+    <Library Include="res\libdude_trk.so">
       <Filter>Resource Files</Filter>
     </Library>
   </ItemGroup>

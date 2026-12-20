@@ -114,9 +114,9 @@ public:
   void AuxCamPose (double x, double y, double z, double p, double t, double r);
 
   // input images
-  int SetRange (const void *pels, int& fmt);
-  int SetColor (const void *pels, int& fmt);
-  int SetAuxCam (const void *pels, int& fmt);
+  int SetRange (const UC8 *pels, int& fmt);
+  int SetColor (const UC8 *pels, int& fmt);
+  int SetAuxCam (const UC8 *pels, int& fmt);
 
   // core interaction
   int Update (int voice =0, int imgs =1);
@@ -133,12 +133,12 @@ private:
   void tof_sampling ();
 
   // input images
-  int set_z16_bot (jhcImg& dest, const void *pels) const;
-  int set_f32_top (jhcImg& dest, const void *pels) const;
-  int set_z16_tof (jhcImg& dest, const void *pels) const;
-  int set_bgr_bot (jhcImg& dest, const void *pels) const;
-  int set_rgb_top (jhcImg& dest, const void *pels) const;
-  int set_bgr_top (jhcImg& dest, const void *pels) const;
+  int set_z16_bot (jhcImg& dest, const UC8 *pels) const;
+  int set_f32_top (jhcImg& dest, const UC8 *pels) const;
+  int set_z16_tof (jhcImg& dest, const UC8 *pels) const;
+  int set_bgr_bot (jhcImg& dest, const UC8 *pels) const;
+  int set_rgb_top (jhcImg& dest, const UC8 *pels) const;
+  int set_bgr_top (jhcImg& dest, const UC8 *pels) const;
 
 };
 

@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 2017-2020 IBM Corporation
-// Copyright 2024-2025 Etaoin Systems
+// Copyright 2024-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -38,25 +38,14 @@ jhcHeadGaze::~jhcHeadGaze ()
 
 
 //= Default constructor initializes certain values.
-// s3 must be bound for class to work
 
 jhcHeadGaze::jhcHeadGaze ()
 {
   p2s.SetSize(4, 4);
-  s3 = NULL;
   SetGaze(0.0, 0.0, 14.0, 6.0, 20.0, 10.0);
   SetAttn(0.0, 64.0, 96.0);
   Defaults();
   Reset();
-}
-
-
-//= Bind a shared person finder and tracker.
-// NOTE: needed before class will work, but beware dangling pointers
-
-void jhcHeadGaze::Bind (jhcStare3D *stare)
-{
-  s3 = stare;
 }
 
 
@@ -108,12 +97,12 @@ int jhcHeadGaze::attn_params (const char *fname)
 ///////////////////////////////////////////////////////////////////////////
 
 //= Read all relevant defaults variable values from a file.
-// Note: does not load s3 parameters!
 
 int jhcHeadGaze::Defaults (const char *fname)
 {
   int ok = 1;
 
+  ok &= jhcStare3D::Defaults(fname);
   ok &= jhcFrontal::Defaults(fname);
   ok &= gaze_params(fname);
   ok &= attn_params(fname);
@@ -138,6 +127,7 @@ int jhcHeadGaze::SaveVals (const char *fname, int geom) const
 {
   int ok = 1;
 
+  ok &= jhcStare3D::SaveVals(fname);
   ok &= jhcFrontal::SaveVals(fname);
   ok &= vps.SaveVals(fname);
   ok &= zps.SaveVals(fname);
@@ -168,8 +158,8 @@ void jhcHeadGaze::SetFront (int view, const jhcMatrix& vpos, const jhcMatrix& vd
                             const jhcMatrix& cpos, const jhcMatrix& cdir)
 {
   SetAttn(vpos);             // robot eyes = color camera
-  s3->SetAlt(view, vpos.X() - cpos.X(), vpos.Y() - cpos.Y(), vpos.Z(), 
-                   vdir.P() - cdir.P() + 90.0, vdir.T(), vdir.R());
+  SetAlt(view, vpos.X() - cpos.X(), vpos.Y() - cpos.Y(), vpos.Z(), 
+               vdir.P() - cdir.P() + 90.0, vdir.T(), vdir.R());
 }
 
 
@@ -206,20 +196,18 @@ void jhcHeadGaze::ScanRGB (const jhcImg& src, const jhcImg& d16, int view, int t
   double rot, fx, fy, sc = ((src.YDim() > 640) ? 2.0 : 1.0);
   int p, n;
 
-  if (s3 == NULL)
-    Fatal("Unbound person detector in jhcHeadGaze::ScanRGB");
   if ((view < 0) || (view >= cmax) || !src.Valid(1, 3))
     Fatal("Bad input to jhcHeadGaze::ScanRGB");
  
   // consider all potential people as viewed from this camera
-  s3->SetColorGeom(view);
-  p2s.Invert(s3->S2P());                         // member var
-  n = s3->PersonLim(trk);
+  SetColorGeom(view);
+  p2s.Invert(S2P());                             // member var
+  n = PersonLim(trk);
   for (p = 0; p < n; p++)
-    if (s3->PersonOK(p, trk))
+    if (PersonOK(p, trk))
     {
       // set 3D search area around midpoint of head (and guess in-plane rotation)
-      guy = s3->RefPerson(p, trk);
+      guy = RefPerson(p, trk);
       head_mid(mid, *guy, 0);                    // wrt main depth sensor
       if (search_area(probe, rot, mid, src) <= 0)
         continue;
@@ -250,7 +238,7 @@ void jhcHeadGaze::head_mid (jhcMatrix& mid, const jhcMatrix& head, int cam) cons
   double d;
 
   // move head outward by dadj along viewing direction (rotates around spine not center)
-  s3->DumpLoc(kin, cam);
+  DumpLoc(kin, cam);
   mid.DiffVec3(head, kin);
   d = mid.LenVec3();
   mid.ScaleVec3((d + dadj) / d);
@@ -263,7 +251,6 @@ void jhcHeadGaze::head_mid (jhcMatrix& mid, const jhcMatrix& head, int cam) cons
 
 //= Set up color image area to search for face based on head midpoint 3D position.
 // also binds "rot" which is the in-plane rotation of the face (around view direction)
-// assumes "s3" already has its geometry adjusted for the current camera
 // returns 1 if successful, 0 if no good area in this view
 
 int jhcHeadGaze::search_area (jhcRoi& probe, double& rot, const jhcMatrix& mid, const jhcImg& src) const
@@ -272,28 +259,29 @@ int jhcHeadGaze::search_area (jhcRoi& probe, double& rot, const jhcMatrix& mid, 
   double sz, ix, iy, ix2, iy2, sc = ((src.YDim() > 640) ? 2.0 : 1.0), up = 12.0;
 
   // see how many pixels head should be in image
-  s3->BeamCoords(rel, mid);
-  sz = diam * s3->ImgScale(rel, sc);
+  BeamCoords(rel, mid);
+  sz = diam * ImgScale(rel, sc);
   if ((sz < 20.0) || (sz > 500.0))
     return 0;
 
   // setup to search color image in a square around this point
-  s3->ImgPt(ix, iy, rel, sc);
+  if (ImgPt(ix, iy, rel, sc) <= 0)
+    return 0;
   probe.SetCenter(ix, iy, sz);
   if (src.RoiOverlap(probe) < (0.5 * probe.RoiArea()))     // was 0.75
     return 0;
 
   // find likely rotation of head by looking at a point straight up from center
   dir.RelVec3(mid, 0.0, 0.0, up);
-  s3->BeamCoords(rel, dir); 
-  s3->ImgPt(ix2, iy2, rel, sc);
+  BeamCoords(rel, dir); 
+  ImgPt(ix2, iy2, rel, sc);                                // okay if not visible
   rot = R2D * atan2(iy2 - iy, ix2 - ix) - 90.0;
   return 1;
 }
 
 
 //= Gets realworld face position given equivalent center coordinates in range image.
-// assumes "s3" already has its geometry adjusted for the current camera
+// assumes geometry already adjusted for the current camera
 // return 1 if computed, 0 if no good estimate
 
 int jhcHeadGaze::face_pt (jhcMatrix& fc, const jhcMatrix& mid, const jhcImg& d16, double fx, double fy) const
@@ -311,8 +299,8 @@ int jhcHeadGaze::face_pt (jhcMatrix& fc, const jhcMatrix& mid, const jhcImg& d16
     return 0;
 
   // undo camera geometric transforms 
-  s3->WorldPt(rel, hx, hy, hz);             
-  s3->InvBeamCoords(fc, rel);
+  WorldPt(rel, hx, hy, hz);             
+  InvBeamCoords(fc, rel);
   return 1;
 }
 
@@ -326,14 +314,14 @@ double jhcHeadGaze::equiv_head (int &hx, int &hy, const jhcMatrix& mid, const jh
   jhcMatrix hrel(4), hproj(4), hrng(4);
   double hfmix = 0.7;  
   double rxf, ryf, dx, dy, d2, mx, my, mz, cxf, cyf, czf, best = 10000.0;
-  int i, rx, ry, rz, w = s3->XDim(), h = s3->YDim(), rx0 = 0, ry0 = 0;
+  int i, rx, ry, rz, w = XDim(), h = YDim(), rx0 = 0, ry0 = 0;
 
   // start at head center point (rz = depth in 4 x mm, p2s = member var)
-  s3->BeamCoords(hrel, mid);
+  BeamCoords(hrel, mid);
   hproj.SetVec3(32768.0 + 50.0 * hrel.X(), 32768.0 + 50.0 * hrel.Y(), 32768.0 + 50.0 * hrel.Z());
   hrng.MatVec(p2s, hproj);
-  rxf = (s3->XDim2() - 1) + (2.0 * hrng.X() / hrng.Z());
-  ryf = (s3->YDim2() - 1) + (2.0 * hrng.Y() / hrng.Z());
+  rxf = (XDim2() - 1) + (2.0 * hrng.X() / hrng.Z());
+  ryf = (YDim2() - 1) + (2.0 * hrng.Y() / hrng.Z());
   rz  = ROUND(hrng.Z());                      
 
   for (i = 0; i < 10; i++)
@@ -349,8 +337,8 @@ double jhcHeadGaze::equiv_head (int &hx, int &hy, const jhcMatrix& mid, const jh
       break;
 
     // convert depth point to color image point and compare to face center
-    s3->ToCache(mx, my, mz, 0.5 * rxf, 0.5 * ryf, rz);
-    s3->FromCache(cxf, cyf, czf, mx, my, mz);
+    ToCache(mx, my, mz, 0.5 * rxf, 0.5 * ryf, rz);
+    FromCache(cxf, cyf, czf, mx, my, mz);
     dx = fx - 2.0 * cxf;
     dy = fy - 2.0 * cyf;    
     d2 = dx * dx + dy * dy;  
@@ -381,12 +369,9 @@ void jhcHeadGaze::DoneRGB (int trk)
   jhcBodyData *guy;
   int i;
 
-  if (s3 == NULL)
-    return;
-
   DoneChk();
   for (i = 0; i < pmax; i++)
-    if ((guy = s3->RefPerson(i, trk)) != NULL)
+    if ((guy = RefPerson(i, trk)) != NULL)
       guy->UpdateGaze(trk);
   attn_hits(trk);
 }
@@ -409,7 +394,7 @@ void jhcHeadGaze::attn_hits (int trk)
     gcnt[i] = 0;
 
     // check if gaze valid yet
-    if ((guy = s3->GetPerson(i, trk)) != NULL)
+    if ((guy = GetPerson(i, trk)) != NULL)
       if ((guy->id > 0) && (guy->gok > 0))
       {
         // compare gaze against vector from head to attention spot
@@ -444,7 +429,7 @@ int jhcHeadGaze::GazeID (int id, int trk) const
   if (id < 0)
     return -1;
   for (i = 0; i < pmax; i++)
-    if (s3->PersonID(i, trk) == id)
+    if (PersonID(i, trk) == id)
       return gcnt[i];
   return -1;
 }
@@ -458,7 +443,7 @@ int jhcHeadGaze::GazeNew (int trk, int gmin) const
   int i, best = 0, win = -1;
 
   for (i = 0; i < pmax; i++)
-    if (s3->PersonOK(i, trk) && (gcnt[i] >= gmin))
+    if (PersonOK(i, trk) && (gcnt[i] >= gmin))
       if ((win < 0) || (gcnt[i] < best))
       {
         win = i;
@@ -480,27 +465,24 @@ int jhcHeadGaze::AllGaze (jhcImg& dest, int trk)
   char degs[40];
   const jhcBodyData *guy;
   double tilt, len = 240.0;            // 20 feet to end 
-  int i, col, n;
+  int i, col, n = PersonLim(trk);
 
-  if (s3 == NULL)
-    return Fatal("Unbound person detector in jhcHeadGaze::AllGaze");
-  if (!dest.SameFormat(s3->ParseWid(), s3->ParseHt(), 1))
+  if (!dest.SameFormat(ParseWid(), ParseHt(), 1))
     return Fatal("Bad input to jhcHeadGaze::AllGaze");
 
   // check all people
-  n = s3->PersonLim(trk);
   for (i = 0; i < n; i++)
   {
     // skip if gaze is not valid yet
-    guy = s3->GetPerson(i, trk);
+    guy = GetPerson(i, trk);
     if ((guy->id <= 0) || (guy->gok <= 0))
       continue;
 
     // find end of gaze vector then convert to map coords
     tip.ScaleVec3(guy->gaze, len);
     tip.IncVec3(*guy);
-    tail.MatVec(s3->ToMap(), tip);
-    head.MatVec(s3->ToMap(), *guy);
+    tail.MatVec(ToMap(), tip);
+    head.MatVec(ToMap(), *guy);
 
     // draw a heavy line for pan (yellow when staring)
     tilt = tip.TiltVec3();

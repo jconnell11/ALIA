@@ -40,12 +40,14 @@
 #include "Environ/jhcVisMotion.h"
 #include "Geometry/jhcMatrix.h"
 #include "Objects/jhcSurfObjs.h"
+#include "People/jhcDudeDLL.h"
 #include "People/jhcFaceName.h"
 #include "People/jhcSpeaker.h"
-#include "People/jhcStare3D.h"
 
 #include "RWI/jhcBgndGrok.h"
 
+
+///////////////////////////////////////////////////////////////////////////
 
 //= Post-processed sensors and high-level behaviors.
 // holds basic body control and sensors as well as follow-on processing modules
@@ -55,6 +57,16 @@
 class jhcVisGrok : public jhcBgndGrok, private jhcColor, private jhcDraw, private jhcHist, 
                    private jhcLabel, private jhcLUT, private jhcThresh
 {
+private:
+  //= Various debugging images available.
+  enum JGR_DBG {JGR_NONE,  JGR_MAP,                                                   //  0  1
+                JGR_DEPTH, JGR_PHT,    JGR_FLOOR,                                     //  2  3  4
+                JGR_ODEV,  JGR_OBJS,   JGR_OHT,   JGR_BOX,    JGR_MASK, JGR_DEPOSIT,  //  5  6  7  8  9 10
+                JGR_FHT,   JGR_FDEV,   JGR_OBST,  JGR_REGION,                         // 11 12 13 14 
+                JGR_DUDE,  JGR_HEAD,   JGR_GAZE,                                      // 15 16 17
+                JGR_SOUND, JGR_MOTION, JGR_MAX};                                      // 18 19
+
+
 // PRIVATE MEMBER VARIABLES
 private:
   jhcWarp cw;
@@ -73,7 +85,7 @@ private:
 
   // navigation goal 
   UL32 ahead;
-  int feet, act;
+  int act, feet, attend;
   char nmode[4][20];
 
   // search for free path
@@ -89,14 +101,14 @@ private:
   double rflen, rsc, ign, west;
 
   // color camera parameters
-  double cmx, cmy, cf0, cr2, cr4, cmag;
+  double cmx, cmy, cf0, cr2, cr4, cr6, cmag;
   int cenh;
 
   // sensor calibration parameters
   double rp0, rt0, rr0, cp0, ct0, cr0;
 
   // arm padding parameters
-  double lpad, hpad, fpad;
+  double lpad, hpad, fpad, tuck;
 
   // head visibility parameters
   double lvis, rvis, tvis, bvis, lost, side, btime;
@@ -109,14 +121,16 @@ private:
   double esc_t, esc_m;
 
   // subconscious gaze parameters
-  double tip, back;
+  double ctrl, tip, back;
   int pbid, obid, mbid, sbid, rbid;
 
 
 // PUBLIC MEMBER VARIABLES
 public:
   // processing elements
-  jhcStare3D s3;                       // head finder using depth
+  jhcAreaMap *ohd;                     // large-scale overhead map 
+  jhcPeople *ppl;                      // generic person finding
+  jhcDudeDLL dt;                       // direct RGB person finder
   jhcFaceName fn;                      // face ID and gaze for heads
   jhcSpeaker tk;                       // sound location vs people
   jhcLocalOcc nav;                     // navigation obstacles
@@ -149,7 +163,7 @@ public:
   UL32 CmdTime () const {return tnow;}
   int SpeechRC () const {return sprc;}
   const char *FaceSpeak () const
-    {return fn.FaceName(s3.TrackIndex(tk.Speaking()));}
+    {return ppl->Name(ppl->Track(tk.Speaking()));}
   int VisTips () const {return((west > 0.0) ? 1 : 0);}
   double VisWid () const {return sep;}
   double Cycle () const  {return tcyc;}
@@ -193,6 +207,7 @@ public:
   bool Survey () const {return((feet >= 1) && (feet <= 4));}
 
   // user images
+  void Debug (const char *show);
   const jhcImg *HeadView (const char *msg =NULL);
   const jhcImg *MapView (const char *msg =NULL);
 
@@ -242,28 +257,37 @@ private:
   int base_mode ();
 
   // user images
+  void list_modes () const;
   void cam_img ();
   const char *neck_ctrl (char *txt, int ssz) const;
   void nav_img ();
   const jhcImg *integrated_map ();
-  const jhcImg *front_depth ();
 
+  // floor finding
+  const jhcImg *front_depth ();
+  const jhcImg *person_heights ();
+  const jhcImg *floor_graph ();
+
+  // object finding
   const jhcImg *surface_bumps ();
+  const jhcImg *blobs_table ();
   const jhcImg *object_heights ();
   const jhcImg *object_clip ();
   const jhcImg *color_mask ();
   const jhcImg *table_deposit ();  
 
+  // navigation environment
   const jhcImg *floor_heights ();
   const jhcImg *plane_devs ();
   const jhcImg *obstacle_scan ();
   const jhcImg *free_space ();
 
-  const jhcImg *person_heights ();
+  // person finding
   const jhcImg *person_blobs ();
   const jhcImg *head_shoulder ();
   const jhcImg *head_gaze ();
 
+  // attentional cues
   const jhcImg *head_sound ();
   const jhcImg *vis_motion ();
 

@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 2018-2020 IBM Corporation
-// Copyright 2020-2025 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -49,6 +49,8 @@ jhcTalkFcn::jhcTalkFcn ()
   strcpy_s(tag, "TalkFcn");
   core = NULL;
   *winner = '\0';
+  *repeat = '\0';
+  emit = 0;
   finish = 0;
   imp = 0;
 }
@@ -89,11 +91,15 @@ int jhcTalkFcn::Output (char *out, int ssz)
     return 0;
   }
 
-  // report string just once but block lower priority for a while
+  // report string just once 
   strcpy_s(out, ssz, winner);
   out[0] = (char) toupper(out[0]);
+  strcpy_s(repeat, out);               // for repeat if needed
   *winner = '\0';
-  finish = jms_now() + ROUND(1000.0 * n / lps);                             
+
+  // block lower priority for a while
+  emit = jms_now();
+  finish = emit + ROUND(1000.0 * n / lps);                             
 
   // show prominently in log file 
   if (n > 0)
@@ -116,6 +122,8 @@ void jhcTalkFcn::local_reset (jhcAliaNote& top)
 {
   dg.SetMem(top);
   *winner = '\0';
+  *repeat = '\0';
+  emit = 0;
   finish = 0;
   imp = 0;
 }
@@ -130,6 +138,7 @@ int jhcTalkFcn::local_start (const jhcAliaDesc& desc, int i)
 {
   JCMD_SET(talk_echo);
   JCMD_SET(talk_wait);
+  JCMD_SET(talk_again);
   JCMD_SET(talk_name);
   return -2;
 }
@@ -143,6 +152,7 @@ int jhcTalkFcn::local_status (const jhcAliaDesc& desc, int i)
 {
   JCMD_CHK(talk_echo);
   JCMD_CHK(talk_wait);
+  JCMD_CHK(talk_again);
   JCMD_CHK(talk_name);
   return -2;
 }
@@ -362,6 +372,36 @@ int jhcTalkFcn::build_string (const jhcAliaDesc& desc, int inst)
   // clean up
   *txt = '\0';
   return fix_surface(full[inst]);
+}
+
+
+//= Get ready to repeat last utterance (possibly a question).
+// returns 1 if okay, -1 for interpretation error
+
+int jhcTalkFcn::talk_again0 (const jhcAliaDesc& desc, int i)
+{
+  if ((*repeat == '\0') || (jms_elapsed(emit) > 10.0))
+  {
+    *repeat = '\0';
+    full[i][0] = '\0';
+    return -1;
+  }
+  strcpy_s(full[i], repeat);
+  ct0[i] = jms_now();
+  return 1;  
+}
+
+
+//= Repeats last utterance if not too old.
+// returns 1 if done, 0 if still working, -1 for failure
+ 
+int jhcTalkFcn::talk_again (const jhcAliaDesc& desc, int i)
+{
+  int n = (int) strlen(full[i]);
+
+  if (full[i][n - 1] == '?')
+    return talk_wait(desc, i);
+  return talk_echo(desc, i);
 }
 
 

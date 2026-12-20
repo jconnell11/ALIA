@@ -65,7 +65,7 @@ private:
   int mlock0, tlock0;
 
 
-// PROTECTED MEMBER VARIABLES
+// PROTECTED MEMBER PARAMETERS
 protected:
   // motion control parameters
   double msp, tsp, mdone, tdone;        

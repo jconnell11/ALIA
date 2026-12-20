@@ -125,6 +125,7 @@ int jhcSwapBody::Defaults (const char *fname)
 {
   int ok = 1;
 
+  ok &= neck0.Defaults(fname);
   ok &= arm0.Defaults(fname);
   ok &= base0.Defaults(fname);
   return ok;
@@ -137,6 +138,7 @@ int jhcSwapBody::SaveVals (const char *fname) const
 {
   int ok = 1;
 
+  ok &= neck0.SaveVals(fname);
   ok &= arm0.SaveVals(fname);
   ok &= base0.SaveVals(fname);
   return ok;
@@ -237,7 +239,7 @@ void jhcSwapBody::AuxCamPose (double x, double y, double z, double p, double t, 
 //      3 = 100x100 bottom-up 16 bit (TOF cam)
 // returns 0 if not accepted, 1 if okay (fmt reset to 0)
 
-int jhcSwapBody::SetRange (const void *pels, int& fmt)
+int jhcSwapBody::SetRange (const UC8 *pels, int& fmt)
 {
   jhcImg *dest = &img_r0;
   int ok = 0;
@@ -250,7 +252,7 @@ int jhcSwapBody::SetRange (const void *pels, int& fmt)
 
   // choose between some common input formats
   if (fmt == 1)
-    ok = set_z16_bot(*dest, pels);     // Banzai
+    ok = set_z16_bot(*dest, pels);     // Banzai + Baijiu
   else if (fmt == 2)
     ok = set_f32_top(*dest, pels);     // Wansui
   else if (fmt == 3)
@@ -266,7 +268,7 @@ int jhcSwapBody::SetRange (const void *pels, int& fmt)
 
 //= Load depth image with DIB format bottom-up 16 bit data (0.25mm increments).
 
-int jhcSwapBody::set_z16_bot (jhcImg& dest, const void *pels) const
+int jhcSwapBody::set_z16_bot (jhcImg& dest, const UC8 *pels) const
 {
   if ((dest.Fields() != 2) || (pels == NULL))
     return 0;
@@ -277,7 +279,7 @@ int jhcSwapBody::set_z16_bot (jhcImg& dest, const void *pels) const
 
 //= Load depth image with Astra format top down 32 bit float data (in meters).
 
-int jhcSwapBody::set_f32_top (jhcImg& dest, const void *pels) const
+int jhcSwapBody::set_f32_top (jhcImg& dest, const UC8 *pels) const
 {
   // sanity check
   if ((dest.Fields() != 2) || (pels == NULL))
@@ -305,7 +307,7 @@ int jhcSwapBody::set_f32_top (jhcImg& dest, const void *pels) const
 // needs a square of 4 valid pixels to make mixed pixel (shrinks mask)
 // will not interpolate across big horizontal or vertical depth jumps
 
-int jhcSwapBody::set_z16_tof (jhcImg& dest, const void *pels) const
+int jhcSwapBody::set_z16_tof (jhcImg& dest, const UC8 *pels) const
 {
   const unsigned short *s = (const unsigned short *) pels;
   unsigned short *d = (unsigned short *) dest.PxlDest();
@@ -392,9 +394,10 @@ int jhcSwapBody::set_z16_tof (jhcImg& dest, const void *pels) const
 // fmt: 0 = image not ready
 //      1 = VGA bottom-up BGR (Kinect)
 //      2 = VGA top down RGB (Astra)
+//      3 = VGA top down BGR (ESP32-Cam)
 // returns 0 if not accepted, 1 if okay (fmt reset to 0)
 
-int jhcSwapBody::SetColor (const void *pels, int& fmt)
+int jhcSwapBody::SetColor (const UC8 *pels, int& fmt)
 {
   jhcImg *dest = &img_c0;
   int ok = 0;
@@ -405,11 +408,11 @@ int jhcSwapBody::SetColor (const void *pels, int& fmt)
 
   // choose between some common input formats
   if (fmt == 1)
-    ok = set_bgr_bot(*dest, pels);     // Banzai
+    ok = set_bgr_bot(*dest, pels);     // Banzai + Baijiu
   else if (fmt == 2)
     ok = set_rgb_top(*dest, pels);     // Wansui
   else if (fmt == 3)
-    ok = set_bgr_top(*dest, pels);     // Ganbei
+    ok = set_bgr_top(*dest, pels);     // Ganbei 
  
   // check for success
   if (ok <= 0)
@@ -425,7 +428,7 @@ int jhcSwapBody::SetColor (const void *pels, int& fmt)
 //      2 = VGA top down RGB (Astra)
 // returns 0 if not accepted, 1 if okay (fmt reset to 0)
 
-int jhcSwapBody::SetAuxCam (const void *pels, int& fmt)
+int jhcSwapBody::SetAuxCam (const UC8 *pels, int& fmt)
 {
   jhcImg *dest = &img_a0;
   int ok = 0;
@@ -450,7 +453,7 @@ int jhcSwapBody::SetAuxCam (const void *pels, int& fmt)
 
 //= Load color image with DIB format BGR bottom-up data.
 
-int jhcSwapBody::set_bgr_bot (jhcImg& dest, const void *pels) const
+int jhcSwapBody::set_bgr_bot (jhcImg& dest, const UC8 *pels) const
 {
   if ((dest.Fields() != 3) || (pels == NULL))
     return 0;
@@ -461,7 +464,7 @@ int jhcSwapBody::set_bgr_bot (jhcImg& dest, const void *pels) const
 
 //= Load color image from Orbbec Astra with RGB top-down data.
 
-int jhcSwapBody::set_rgb_top (jhcImg& dest, const void *pels) const
+int jhcSwapBody::set_rgb_top (jhcImg& dest, const UC8 *pels) const
 {
   // sanity check
   if ((dest.Fields() != 3) || (pels == NULL))
@@ -469,7 +472,7 @@ int jhcSwapBody::set_rgb_top (jhcImg& dest, const void *pels) const
 
   // full image
   int x, y, w = dest.XDim(), h = dest.YDim(), ln = dest.Line();
-  const UC8 *s, *s0 = ((const UC8 *) pels) + ln * (h - 1);
+  const UC8 *s, *s0 = pels + ln * (h - 1);
   UC8 *d = dest.PxlDest();
 
   // change top-down to bottom-up scan
@@ -487,7 +490,7 @@ int jhcSwapBody::set_rgb_top (jhcImg& dest, const void *pels) const
 
 //= Load color image from OpenCV USB camera with BGR top-down data.
 
-int jhcSwapBody::set_bgr_top (jhcImg& dest, const void *pels) const
+int jhcSwapBody::set_bgr_top (jhcImg& dest, const UC8 *pels) const
 {
   // sanity check
   if ((dest.Fields() != 3) || (pels == NULL))
@@ -495,7 +498,7 @@ int jhcSwapBody::set_bgr_top (jhcImg& dest, const void *pels) const
 
   // full image
   int x, y, w = dest.XDim(), h = dest.YDim(), ln = dest.Line();
-  const UC8 *s, *s0 = ((const UC8 *) pels) + ln * (h - 1);
+  const UC8 *s, *s0 = pels + ln * (h - 1);
   UC8 *d = dest.PxlDest();
 
   // change top-down to bottom-up scan

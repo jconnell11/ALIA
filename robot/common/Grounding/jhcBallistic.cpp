@@ -457,6 +457,7 @@ int jhcBallistic::ball_drive (const jhcAliaDesc& desc, int i)
 {
   jhcGenBase *b = rwi->base;
   double err;
+  int rc;
 
   // lock to sensor cycle
   if (!rwi->Accepting())
@@ -481,10 +482,10 @@ int jhcBallistic::ball_drive (const jhcAliaDesc& desc, int i)
     jprintf(3, dbg, "move: %3.1f, err = %3.1f, stuck = %d\n", b->Travel(), err, ccnt[i]);
     if (err < (1.5 * b->MoveTol()))
       return 1;
-    if (stuck(i, err, mprog, mstart, mmid))
+    if ((rc = stuck(i, err, mprog, mstart, mmid)) != 0)
     {
       jprintf(1, dbg, " { ball_drive: stuck at offset %4.2f [%4.2f] }\n", err, 1.5 * b->MoveTol()); 
-      return -1;
+      return rc;
     }
   }
 
@@ -599,6 +600,7 @@ int jhcBallistic::ball_turn (const jhcAliaDesc& desc, int i)
 {
   jhcGenBase *b = rwi->base;
   double err;
+  int rc;
 
   // lock to sensor cycle
   if (!rwi->Accepting())
@@ -623,10 +625,10 @@ int jhcBallistic::ball_turn (const jhcAliaDesc& desc, int i)
     jprintf(3, dbg, "turn: %3.1f, err = %4.2f, stuck = %d\n", b->WindUp(), err, ccnt[i]);
     if (err < (1.5 * b->TurnTol()))
       return 1;
-    if (stuck(i, err, tprog, tstart, tmid))
+    if ((rc = stuck(i, err, tprog, tstart, tmid)) != 0)
     {
       jprintf(1, dbg, " { ball_turn: stuck at offset %4.2f [%4.2f] }\n", err, 1.5 * b->TurnTol()); 
-      return -1;
+      return rc;
     }
   }
 
@@ -749,6 +751,7 @@ int jhcBallistic::ball_lift (const jhcAliaDesc& desc, int i)
 {
   jhcGenLift *f = rwi->lift;
   double err;
+  int rc;
 
   // lock to sensor cycle
   if (!rwi->Accepting())
@@ -773,10 +776,10 @@ int jhcBallistic::ball_lift (const jhcAliaDesc& desc, int i)
     jprintf(3, dbg, "lift: %3.1f, err = %3.1f, stuck = %d\n", f->Height(), err, ccnt[i]);
     if (err < f->LiftTol())
       return 1;
-    if (stuck(i, err, lprog, lstart, lmid))
+    if ((rc = stuck(i, err, lprog, lstart, lmid)) != 0)
     {
       jprintf(1, dbg, " { ball_lift: stuck at offset %4.2f [%4.2f] }\n", err, f->LiftTol()); 
-      return -1;
+      return rc;
     }
   }
 
@@ -883,6 +886,7 @@ int jhcBallistic::ball_grip (const jhcAliaDesc& desc, int i)
   jhcGenArm *a = rwi->arm;
   const char *act = ((camt[i] < 0.0) ? "hold" : ((camt[i] > 2.0) ? "open" : "close"));
   double err, stop = __max(0.0, camt[i]);
+  int rc;
 
   // lock to sensor cycle
   if (!rwi->Accepting())
@@ -921,10 +925,10 @@ int jhcBallistic::ball_grip (const jhcAliaDesc& desc, int i)
       ccnt[i] = 0;  
       cst[i]  = 3;                                  
     }
-    if (stuck(i, err, gprog, gstart, gmid))
+    if ((rc = stuck(i, err, gprog, gstart, gmid)) != 0)
     {
       jprintf(1, dbg, " { ball_grip: stuck at offset %4.2f [%4.2f] }\n", err, wtol); 
-      return -1;
+      return rc;
     }
   }
   else if (cst[i] >= 3)
@@ -1020,6 +1024,7 @@ int jhcBallistic::ball_arm (const jhcAliaDesc& desc, int i)
   char txt[40];
   jhcGenArm *a = rwi->arm;
   double err, zerr;
+  int rc;
 
   // lock to sensor cycle
   if (!rwi->Accepting())
@@ -1055,10 +1060,10 @@ int jhcBallistic::ball_arm (const jhcAliaDesc& desc, int i)
     jprintf(3, dbg, "hand: %s, err = %3.1f in (%3.1f), stuck = %d\n", now.ListVec3(txt), err, zerr, ccnt[i]);
     if ((err < hdone) && (zerr < zdone))
       return 1;
-    if (stuck(i, err, hprog, hstart, hmid))
+    if ((rc = stuck(i, err, hprog, hstart, hmid)) != 0)
     {
       jprintf(1, dbg, " { ball_arm: stuck at offset %4.2f [%4.2f] }\n", err, hdone); 
-      return -1;
+      return rc;
     }
   }
 
@@ -1163,6 +1168,7 @@ int jhcBallistic::ball_wrist (const jhcAliaDesc& desc, int i)
   char txt[40];
   jhcGenArm *a = rwi->arm;
   double err;
+  int rc;
 
   // lock to sensor cycle
   if (!rwi->Accepting())
@@ -1199,10 +1205,10 @@ int jhcBallistic::ball_wrist (const jhcAliaDesc& desc, int i)
     jprintf(3, dbg, "wrist: %s, err = %3.1f deg, stuck = %d\n", now.ListVec3(txt), err, ccnt[i]);
     if (err < wdone)
       return 1;
-    if (stuck(i, err, wprog, wstart, wmid))
+    if ((rc = stuck(i, err, wprog, wstart, wmid)) != 0)
     {
       jprintf(1, dbg, " { ball_wrist: stuck at offset %4.2f [%4.2f] }\n", err, wdone); 
-      return -1;
+      return rc;
     }
   }
 
@@ -1331,6 +1337,7 @@ int jhcBallistic::ball_neck (const jhcAliaDesc& desc, int i)
 {
   jhcGenNeck *n = rwi->neck;
   double dwell = 1.0, err = 0.0;       // 1 sec to allow new object NOTE
+  int rc;
 
   // lock to sensor cycle
   if (!rwi->Accepting())
@@ -1361,10 +1368,10 @@ int jhcBallistic::ball_neck (const jhcAliaDesc& desc, int i)
       ct0[i] = jms_now();
       cst[i] = 2;
     }
-    else if (stuck(i, err, nprog, nstart, nmid))
+    else if ((rc = stuck(i, err, nprog, nstart, nmid)) != 0)
     {
       jprintf(1, dbg, " { ball_neck: stuck at offset %4.2f [%4.2f] }\n", err, ndone); 
-      return -1;
+      return rc;
     }
   }
   else if (jms_elapsed(ct0[i]) > dwell)          // stay at end position a while
@@ -1560,27 +1567,35 @@ int jhcBallistic::set_inches (double& dist, const jhcAliaDesc *amt, double clip)
 //   cerr[i]: error from target on last cycle (MUST be initialized!)
 //   ccnt[i]: counts how many cycles with minimal progress
 //   cst2[i]: 0 = set up target, 1 = wait for movement start, 2 = check if done
-// NOTE: function only works in states 1 and 2 and changes cst[i]
+// returns 0 if not stuck yet, -1 if stuck and failed, 1 if stuck but success (mid < 0)
+// NOTE: function only works in states 0 and 1 and changes cst2[i]
 
-bool jhcBallistic::stuck (int i, double err, double prog, int start, int mid)
+int jhcBallistic::stuck (int i, double err, double prog, int start, int mid)
 {
   double chg = cerr[i] - err;
-  int wait = ((cst2[i] <= 1) ? start : mid);     // no motion timeout depends on state
+  int n;
 
   // check for some progress
   if (chg >= prog)
   {
     cerr[i] = err;
     ccnt[i] = 0;                       // reset count once movement starts
-    if (cst2[i] == 1)                 
-      cst2[i] = 2;          
-    return false;
+    if (cst2[i] <= 0)                 
+      cst2[i] = 1;          
+    return 0;
   }
 
   // no progress
   if (chg < 0.0)                       // only accumulate small positive steps
     cerr[i] = err;
-  return(ccnt[i]++ > wait);
+  n = ccnt[i]++;
+
+  // decide on return code
+  if (cst2[i] <= 0)
+    return((n > start) ? -1 : 0);      // no initial motion always a failure
+  if (mid < 0)
+    return((n > abs(mid)) ? 1 : 0);    // when mid < 0 succeed if no further motion 
+  return((n > mid) ? -1 : 0);          // generally no more motion means failure (mid >= 0)
 }
 
 

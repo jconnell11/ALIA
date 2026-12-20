@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 1999-2020 IBM Corporation
-// Copyright 2022-2025 Etaoin Systems
+// Copyright 2022-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -1344,7 +1344,7 @@ int jhcDraw::EllipseEmpty (jhcImg& dest, double xc, double yc, double len, doubl
   double rads = D2R * ang, c = cos(rads), s = sin(rads);
   double maj = 0.5 * len, acb = maj * c, asb = maj * s;
   double min = 0.5 * wid, bcb = min * c, bsb = min * s;
-  double th, ca, sa, x, y, px, py, step = 10.0;
+  double th, ca, sa, x, y, px = 0, py = 0, step = 10.0;
 
   if (!dest.Valid(1, 3))
     return Fatal("Bad image to jhcDraw::EllipseEmpty");
@@ -1894,6 +1894,124 @@ int jhcDraw::Emphasize (jhcImg& dest, const jhcImg& src, const jhcImg& data, int
         d[1] = BOUND(adj + vg2);
         d[2] = BOUND(adj + vr2);
       }
+  return 1;
+}
+
+
+///////////////////////////////////////////////////////////////////////////
+//                         Graphing Arrays                               //
+///////////////////////////////////////////////////////////////////////////
+
+//= Draw left-to-right graph in image with top being high values. 
+
+int jhcDraw::Graph (jhcImg& dest, const jhcArr& src, int maxval, int col, int bd) const
+{
+  int i, n = src.Size(), top = ((maxval > 0) ? maxval : src.MaxVal());
+  int gw = dest.XDim() - 2 * bd, gh = dest.YDim() - 2 * bd;
+  double x, y, px, py, hsc = gw / (double) n, vsc = gh / (double) top;
+
+  if (!dest.Valid(1, 3))
+    return Fatal("Bad image to jhcDraw::Graph");
+  dest.FillArr(255);                                       // white background
+  if (top == 0)
+    return DrawLine(dest, bd, bd, bd + gw, bd, 1, -col);   // flat line
+  for (i = 0; i < n; i++)
+  {
+    x = bd + hsc * i;
+    y = bd + vsc * src.ARef(i);
+    if (i > 0)
+      DrawLine(dest, px, py, x, y, 1, -col);
+    px = x;
+    py = y;
+  }
+  return 1;
+}
+
+
+//= Make a vertical mark on the graph at some particular bin.
+
+int jhcDraw::GraphMark (jhcImg& dest, double bin, int n, int col, double ht, int bd) const
+{
+  int gw = dest.XDim() - 2 * bd, gh = dest.YDim() - 2 * bd;
+  double x, y, hsc = gw / (double) n;
+
+  if (!dest.Valid(1, 3))
+    return Fatal("Bad image to jhcDraw::GraphMark");
+  x = bd + hsc * bin;
+  y = bd + ht * gh;
+  DrawLine(dest, x, bd, x, y, 1, -col);
+  return 1;
+}
+
+
+//= Draw a horizontal line across the whole graph at some value.
+
+int jhcDraw::GraphVal (jhcImg& dest, double lvl, int maxval, int col, int bd) const
+{
+  int gw = dest.XDim() - 2 * bd, gh = dest.YDim() - 2 * bd;
+  double y, vsc = gh / (double) maxval;
+
+  if (!dest.Valid(1, 3))
+    return Fatal("Bad image to jhcDraw::GraphVal");
+  y = bd + vsc * lvl;
+  DrawLine(dest, bd, y, bd + gw, y, 1, -col);
+  return 1;
+}
+
+
+//= Draw bottom-to-top graph in image with right being high values. 
+
+int jhcDraw::GraphV (jhcImg& dest, const jhcArr& src, int maxval, int col, int bd) const
+{
+  int i, n = src.Size(), top = ((maxval > 0) ? maxval : src.MaxVal());
+  int gw = dest.XDim() - 2 * bd, gh = dest.YDim() - 2 * bd;
+  double x, y, px, py, hsc = gw / (double) top, vsc = gh / (double) n;
+
+  if (!dest.Valid(1, 3))
+    return Fatal("Bad image to jhcDraw::GraphV");
+  dest.FillArr(255);                                       // white background
+  if (top == 0)
+    return DrawLine(dest, bd, bd, bd, bd + gh, 1, -col);   // vertical line
+  for (i = 0; i < n; i++)
+  {
+    x = bd + hsc * src.ARef(i);
+    y = bd + vsc * i;
+    if (i > 0)
+      DrawLine(dest, px, py, x, y, 1, -col);
+    px = x;
+    py = y;
+  }
+  return 1;
+}
+
+
+//= Make a horizontal mark on the graph at some particular bin.
+
+int jhcDraw::GraphMarkV (jhcImg& dest, double bin, int n, int col, double ht, int bd) const
+{
+  int gw = dest.XDim() - 2 * bd, gh = dest.YDim() - 2 * bd;
+  double x, y, vsc = gh / (double) n;
+
+  if (!dest.Valid(1, 3))
+    return Fatal("Bad image to jhcDraw::GraphMarkV");
+  x = bd + ht * gw;
+  y = bd + vsc * bin;
+  DrawLine(dest, bd, y, x, y, 1, -col);
+  return 1;
+}
+
+
+//= Draw a vertical line across the whole graph at some value.
+
+int jhcDraw::GraphValV (jhcImg& dest, double lvl, int maxval, int col, int bd) const
+{
+  int gw = dest.XDim() - 2 * bd, gh = dest.YDim() - 2 * bd;
+  double x, hsc = gw / (double) maxval;
+
+  if (!dest.Valid(1, 3))
+    return Fatal("Bad image to jhcDraw::GraphValV");
+  x = bd + hsc * lvl;
+  DrawLine(dest, x, bd, x, bd + gh, 1, -col);
   return 1;
 }
 

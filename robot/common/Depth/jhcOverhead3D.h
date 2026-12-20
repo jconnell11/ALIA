@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 2016-2020 IBM Corporation
-// Copyright 2020-2025 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -37,7 +37,8 @@
 #include "Processing/jhcResize.h"
 #include "Processing/jhcThresh.h"
 
-#include "Depth/jhcSurface3D.h"      // common robot
+#include "Depth/jhcAreaMap.h"        // common robot
+#include "Depth/jhcSurface3D.h"      
 
 
 //= Combines depth sensors into an overhead height map.
@@ -51,7 +52,7 @@
 //
 // </pre>
 
-class jhcOverhead3D : public jhcSurface3D, 
+class jhcOverhead3D : public jhcSurface3D, public jhcAreaMap,
                       protected jhcALU, protected jhcArea, protected jhcHist, protected jhcResize, protected jhcThresh,
                       virtual protected jhcDraw
 {
@@ -65,6 +66,9 @@ private:
   double efit, tfit, rfit, hfit;
   double tavg, ravg, havg;
   int fit, nfit;
+
+  // coordinate transform - borrowed from jhcParse3D
+  jhcMatrix pxf;             
 
 
 // PROTECTED MEMBER VARIABLES
@@ -244,6 +248,38 @@ public:
   int AreaEst (jhcImg& dest,   int cam, int t =1, int r =-5, int g =0, int b =0) const;
 
 
+// PUBLIC MEMBER FUNCTIONS - for jhcAreaMap interface class
+public:
+  // main functions 
+  void MapPose (const jhcMatrix& vp, const jhcMatrix& vd,
+                const jhcMatrix& cp, const jhcMatrix& cd)
+  {
+    SetCam(0, 0.0, 0.0, cp.Z(), 90.0, cd.T(), cd.R()); 
+    SetAlt(0, vp.X() - cp.X(), vp.Y() - cp.Y(), vp.Z(), 
+              vd.P() - cd.P() + 90.0, vd.T(), vd.R());
+    parse_xform();
+  }
+  void MapBuild (const jhcImg& d16)
+    {rasa = 1; Ingest(d16);}
+  const jhcImg& Map () const {return map;}
+
+  // overhead map functions 
+  int ViewW () const {return InputW();}
+  int ViewH () const {return InputH();}
+  int MapW () const  {return XDim();}
+  int MapH () const  {return YDim();}
+  void ViewGeom (int view =0) {SetColorGeom(view);}
+  int ViewPt (double& ix, double& iy, const jhcMatrix& w, double sc =1.0) const
+    {return ImgPt(ix, iy, w.X(), w.Y(), w.Z(), sc);}
+  double ViewScale (const jhcMatrix& w, double sc =1.0) const
+    {return ImgScale(w, sc);}
+
+  // coordinate conversions 
+  void SensorXYZ (jhcMatrix& spos, const jhcMatrix& mpos) const;
+  void MapXYZ (jhcMatrix& mpos, const jhcMatrix& spos) const
+    {mpos.MatVec(pxf, spos);}
+
+
 // PROTECTED MEMBER FUNCTIONS
 protected:
   // processing parameters
@@ -267,6 +303,8 @@ private:
   // plane fitting
   int z_err (jhcImg& devs, const jhcImg& hts, double dmax, double lo, double hi) const;
 
+  // coordinate conversions 
+  void parse_xform ();
 
 };
 

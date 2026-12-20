@@ -251,7 +251,8 @@ int Fatal (const char *msg, ...)
     va_end(args);
     jprint("*** ");
     jprint(val);
-    jprint(" ! ***\n"); 
+    jprint(" ! ***\n", 1); 
+    jprintf_sync();
   }
 /*
   // wait for acknowledgement
@@ -286,7 +287,7 @@ int Complain (const char *msg, ...)
     va_end(args);
     jprint(">>> ");
     jprint(val);
-    jprint(" !\n");
+    jprint(" !\n", 1);
   }
 /*
   // wait for acknowledgement
@@ -314,7 +315,7 @@ int Tell (const char *msg, ...)
     vsprintf_s(val, msg, args);
     va_end(args);
     jprint(val);
-    jprint("\n");
+    jprint("\n", 1);
   }
 /*
   // wait for acknowledgement
@@ -347,17 +348,17 @@ int Ask (const char *msg, ...)
   // clear any earlier keystrokes
   while (_kbhit())
     _getch();
-  jprint("  (y or n): ");
+  jprint("  (y or n): ", 1);
 
   // interpret reply
   if (tolower(_getch()) == 'n')
   {
-    jprint("n\n");
+    jprint("n\n", 1);
     return 0;
   }
 
   // default "yes"
-  jprint("y\n");
+  jprint("y\n", 1);
   return 1;
 }
 
@@ -381,17 +382,17 @@ int AskNot (const char *msg, ...)
   // clear any earlier keystrokes
   while (_kbhit())
     _getch();
-  jprint("  (y or n): ");
+  jprint("  (y or n): ", 1);
 
   // interpret reply
   if (tolower(_getch()) == 'y')
   {
-    jprint("y\n");
+    jprint("y\n", 1);
     return 1;
   }
 
   // default "no"
-  jprint("n\n");
+  jprint("n\n", 1);
   return 0;
 }
 
@@ -416,23 +417,23 @@ int AskStop (const char *msg, ...)
   // clear any earlier keystrokes
   while (_kbhit())
     _getch();
-  jprint("  (y, n, or q): ");
+  jprint("  (y, n, or q): ", 1);
 
   // interpret specific replies
   c = (char) tolower(_getch());
   if (c == 'n')
   {
-    jprint("n\n");
+    jprint("n\n", 1);
     return 0;
   }
   if (c == 'q')
   {
-    jprint("q\n");
+    jprint("q\n", 1);
     return -1;
   }
 
   // default "yes"
-  jprint("y\n");
+  jprint("y\n", 1);
   return 1;
 }
 
@@ -457,15 +458,15 @@ int Pause (const char *msg, ...)
   // clear any earlier keystrokes
   while (_kbhit())
     _getch();
-  jprint("  Continue (y or n)?: ");
+  jprint("  Continue (y or n)?: ", 1);
 
   // interpret reply (default = "yes")
   if (tolower(_getch()) != 'n')
   {
-    jprint("y\n");
+    jprint("y\n", 1);
     return 1;
   }
-  jprint("n\n");
+  jprint("n\n", 1);
 
   // quit
 #ifdef _WIN32_WCE

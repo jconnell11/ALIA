@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 1998-2020 IBM Corporation
-// Copyright 2020-2024 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -90,6 +90,10 @@ public:
 
   // compositing and insertion
   int Insert (jhcImg& dest, const jhcImg& src, int xoff =0, int yoff =0) const;
+  int InsertNZ (jhcImg& dest, double xoff, double yoff, const jhcImg& src, 
+                double xrot, double yrot, double ang, int tight =0) const;
+  int SampleNZ (jhcImg& dest, double xoff, double yoff, const jhcImg& src, 
+                double xrot, double yrot, double ang, int tight =0) const;
   int Extract (jhcImg& dest, const jhcImg& src, int xoff =0, int yoff =0) const;
   int ExtField (jhcImg& dest, const jhcImg& src, int xoff =0, int yoff =0, int f =0) const;
   int CopyPart (jhcImg& dest, const jhcImg& src, int rx, int ry, int rw, int rh) const;

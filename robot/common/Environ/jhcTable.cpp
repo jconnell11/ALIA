@@ -4,7 +4,7 @@
 //
 ///////////////////////////////////////////////////////////////////////////
 //
-// Copyright 2021-2025 Etaoin Systems
+// Copyright 2021-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -339,8 +339,6 @@ int jhcTable::update_surf (int t)
     offset = dist;
   else    
     offset += pmix * (dist - offset);
-
-//jprintf("  raw detection = [%3.1f %3.1f %3.1f] off = %3.1f\n", wipp * (cx - mx), wipp * cy, zest, dist);
   return 1;
 }
 
@@ -419,7 +417,6 @@ void jhcTable::SurfEdge (jhcMatrix& edge, const jhcMatrix& mid, double off) cons
 {
   double rads = D2R * mid.PanVec3();
 
-//jprintf("SurfEdge: mid (%3.1f %3.1f %3.1f) off %3.1f\n", mid.X(), mid.Y(), mid.Z(), offset);
   edge.SetX(mid.X() - off * cos(rads));
   edge.SetY(mid.Y() - off * sin(rads));
   edge.SetZ(mid.Z());

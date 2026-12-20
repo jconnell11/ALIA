@@ -5,7 +5,7 @@
 ///////////////////////////////////////////////////////////////////////////
 //
 // Copyright 2016-2020 IBM Corporation
-// Copyright 2020-2025 Etaoin Systems
+// Copyright 2020-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -109,6 +109,9 @@ void jhcOverhead3D::dealloc_view ()
 
 jhcOverhead3D::jhcOverhead3D (int ncam, int nview)
 {
+  // coordinate transform matrix (borrowed from jhcParse3D)
+  pxf.SetSize(4, 4);
+
   // determine how many cameras and views will be used
   strcpy_s(name, "ov3");
   smax = 0;
@@ -1418,3 +1421,34 @@ int jhcOverhead3D::AreaEst (jhcImg& dest, int cam, int t, int r, int g, int b) c
     return DrawPoly(dest, rx + n4, ry + n4, 4, t, r, g, b);
   return 0;
 }
+
+
+///////////////////////////////////////////////////////////////////////////
+//                        Coordinate Conversions                         //
+///////////////////////////////////////////////////////////////////////////
+
+//= Re-space world point from map so that it is relative to sensor pose.
+// normalized result has sensor at origin and looking along y axis
+// Note: borrowed from jhcParse3D 
+
+void jhcOverhead3D::SensorXYZ (jhcMatrix& spos, const jhcMatrix& mpos) const
+{
+  double wx = mpos.X() - cx[0], wy = mpos.Y() - cy[0], wz = mpos.Z();
+  double rads = D2R * (90.0 - p0[0]), c = cos(rads), s = sin(rads);
+
+  spos.SetVec3(wx * c - wy * s, wx * s + wy * c, wz);
+}
+
+
+//= Translate from full realworld position (inches) to pixel coords in "map".
+// builds coordinate transform matrix (just in XY plane) 
+// Note: borrowed from jhcParse3D 
+
+void jhcOverhead3D::parse_xform ()
+{
+  pxf.Translation(-cx[0], -cy[0], 0.0);          // into global reference frame
+  pxf.Magnify(PPI(), PPI(), 1.0);
+  pxf.RotateZ(-p0[0]);                           // rotation around map center
+  pxf.Translate(0.5 * XDim(), 0.0, 0.0);
+}
+

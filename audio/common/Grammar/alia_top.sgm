@@ -13,6 +13,7 @@
   (hey (there)) <ATTN>
   ((hey) <ATTN>) <HELLO> (<ATTN>)
   ((hey) <ATTN>) <BYE> (<ATTN>)
+  <REPEAT> (<ATTN>)
   <kudo> (<ATTN>)
   ((hey) <ATTN>) <main> (<ATTN>)
 

@@ -4,7 +4,7 @@
 //
 ///////////////////////////////////////////////////////////////////////////
 //
-// Copyright 2024-2025 Etaoin Systems
+// Copyright 2024-2026 Etaoin Systems
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -57,10 +57,10 @@ extern "C"
   // dir: base directory for config, language, log, and KB subdirectories
   // rname: robot name (like "Jim Jones"), can be NULL if desired
   // prog: name of program to print on console at beginning
-  // dbg: which debugging image to produce (0 = none, 1 = overhead map, 2-16 = various) 
+  // show: which debugging image to produce ("map", "objs", "15", etc.) 
   // makes file "config/all_names.txt" for speech recognition
   // returns 1 if okay, 0 or negative for problem
-  DEXP_V int alia_reset (const char *dir, const char *rname, const char *prog, int dbg =0);
+  DEXP_V int alia_reset (const char *dir, const char *rname, const char *prog, const char *show =NULL);
 
   //= Exchange command and sensor data then start reasoning a bit.
   // alia_XXX variables only read/written while this function is blocking
@@ -160,11 +160,13 @@ extern "C"
   //= Get title of alternate debugging "map" image (only valid after reset).
   DEXP_V const char *alia_tmap ();       
 
-  DEXP_V void *alia_view, *alia_map;           // object, map destination buffers  
+  DEXP_V unsigned char *alia_view;             // object image buffer to write
+  DEXP_V unsigned char *alia_map;              // map image buffer to write   
   DEXP_V int alia_vfmt, alia_mfmt;             // object and map write formats
 
-  DEXP_V const void *alia_rng;                 // range-finder source buffer
-  DEXP_V const void *alia_col, *alia_aux;      // main and aux source buffers
+  DEXP_V const unsigned char *alia_rng;        // range-finder buffer to read
+  DEXP_V const unsigned char *alia_col;        // main color buffer to read
+  DEXP_V const unsigned char *alia_aux;        // aux source buffer to read
   DEXP_V int alia_rfmt;                        // range-finder read format
   DEXP_V int alia_cfmt, alia_afmt;             // main and aux read formats
 

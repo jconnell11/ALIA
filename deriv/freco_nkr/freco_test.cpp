@@ -27,7 +27,7 @@
 #include "Data/jhcImgIO.h"
 #include "Interface/jms_x.h"
 
-#include "Face/freco_nkr.h"
+#include "freco_nkr.h"
 
 
 ///////////////////////////////////////////////////////////////////////////

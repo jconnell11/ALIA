@@ -371,8 +371,8 @@ int jhcDist::Voronoi (jhcImg& label, const jhcImg& seed, int bg, jhcImg *rng,
 
   // set up iteration variables
   int x, y, rw = seed.RoiW(), rh = seed.RoiH();
-  US16 dx, dy, last, bval = (US16) bg;
-  UL32 dx2, dy2, r2, roff = seed.RoiOff();
+  US16 last, dx = 0, dy = 0, bval = (US16) bg;
+  UL32 r2, dx2 = 0, dy2 = 0, roff = seed.RoiOff();
   UL32 rsk = seed.Line() >> 1, dsk = sqdist->Line() >> 2;
   UL32 *dsq, *dsq0 = (UL32 *)(sqdist->PxlSrc() + sqdist->RoiOff());
   US16 *s1, *s = (US16 *)(seed.PxlSrc() + roff);
@@ -666,9 +666,9 @@ int jhcDist::Voronoi8 (jhcImg& label, const jhcImg& seed, int bg, jhcImg *rng,
 
   // set up iteration variables
   int x, y, rw = seed.RoiW(), rh = seed.RoiH();
-  UC8 dx, dy, last, bval = BOUND(bg);
-  US16 dx2, dy2;
-  UL32 r2, roff = seed.RoiOff();
+  UC8 last, dx = 0, dy = 0, bval = BOUND(bg);
+  US16 dx2 = 0, dy2 = 0;
+  UL32 r2 = 0, roff = seed.RoiOff();
   UL32 rsk = seed.Line(), dsk = sqdist->Line() >> 1;
   US16 *dsq, *dsq0 = (US16 *)(sqdist->PxlSrc() + sqdist->RoiOff());
   const UC8 *s1, *s = seed.PxlSrc() + roff;
